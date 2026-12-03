@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Offer in 90 Days</title>
-<meta name="description" content="A 91-day study and job-search dashboard: today's tasks, progress, streaks and an early-warning monitor.">
+<meta name="description" content="A day-by-day study and job-search dashboard, traced to the book: today's tasks, progress, streaks and an early-warning monitor.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Courier+Prime:wght@400;700&display=swap">
@@ -69,7 +69,8 @@ html.stack1 .app[data-mode="full"]{grid-template-columns:minmax(0,1fr)}
 /* Single-widget embeds (#left / #today / #right) sit in narrow Notion columns: tighter edges */
 html.single body{padding:6px 6px 10px; background-image:none}
 html.single .app{gap:14px}
-html.p5 body{padding:10px 16px} html.p5 footer.credits{margin:0 auto}
+html.p6 body{padding:10px 16px} html.p6 footer.credits{margin:0 auto}
+html.p4 body{padding:10px 16px; background-image:none} html.p4 .bookmap{margin-top:0}
 
 .cont{padding:2px 2px 0}
 .fill{display:none}
@@ -139,6 +140,7 @@ html.parts .fill{display:block; flex:1 1 0; min-height:0; position:relative; mar
 .grid-head,.harvest{display:grid; grid-template-columns:22px repeat(7, minmax(0,1fr)); gap:4px}
 .grid-head span{font:700 10px var(--mono); color:var(--ink-2); text-align:center; letter-spacing:.05em}
 .harvest .wk{font:700 10px/16px var(--mono); color:var(--ink-2)}
+.harvest.long{gap:3px 4px} .harvest.long .cell{aspect-ratio:auto; height:14px} .harvest.long .wk{line-height:14px; font-size:9.5px}
 .cell{aspect-ratio:1; max-width:100%; border-radius:3px; border:1px solid var(--rule); background:transparent; padding:0}
 .cell.done{background:var(--olive); border-color:var(--olive)}
 .cell.partial{background:var(--ochre); border-color:var(--ochre)}
@@ -277,6 +279,52 @@ textarea{width:100%; min-height:70px; resize:vertical; border:1px solid var(--ru
 .saved.bad{color:var(--alert)}
 .saved i{width:7px; height:7px; border-radius:50%; background:currentColor}
 
+/* Book map: every chapter, its sections and the days they were studied */
+.bookmap{max-width:1480px; margin:22px auto 0}
+.bookmap[hidden]{display:none}
+.bm-head{display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; border-bottom:1px solid var(--rule); padding-bottom:10px; margin-bottom:12px}
+.bm-head h3{margin:0 0 4px; font-size:24.5px}
+.bm-legend{display:flex; gap:12px; flex-wrap:wrap; font:700 11px var(--mono); letter-spacing:.06em; color:var(--ink-2); text-transform:uppercase}
+.bm-grid{display:grid; grid-template-columns:minmax(260px,330px) minmax(0,1fr); gap:22px; align-items:start}
+.bm-toc{display:flex; flex-direction:column; border-right:1px dashed var(--rule); padding-right:16px}
+.bm-toc button{display:grid; grid-template-columns:62px minmax(0,1fr) auto; gap:0 8px; align-items:center; text-align:left; background:none; border:0; border-radius:3px; padding:4px 6px; color:var(--ink); font-size:15px; line-height:1.2}
+.bm-toc button:hover{background:var(--parchment-2)}
+.bm-toc button[aria-current="true"]{background:var(--parchment-2); box-shadow:inset 3px 0 0 var(--olive)}
+.bm-toc .lb{font:700 11px var(--mono); letter-spacing:.06em; color:var(--rust); text-transform:uppercase}
+.bm-toc .tt{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.bm-toc .ct{font:700 11px var(--mono); color:var(--ink-2)}
+.bm-toc .bar{grid-column:2 / -1; height:3px; margin-top:3px}
+.bm-toc .now .lb::after{content:" ●"; color:var(--olive)}
+.bm-detail h4{font:400 26.5px/1.15 var(--caps); color:var(--walnut); margin:0}
+.bm-detail .sub{font:700 11.5px var(--mono); letter-spacing:.08em; color:var(--ink-2); text-transform:uppercase; margin:4px 0 10px}
+.bm-row{display:grid; grid-template-columns:20px 74px minmax(0,1fr) auto; gap:0 10px; align-items:baseline; padding:5px 0; border-top:1px dashed var(--rule); font-size:16px; line-height:1.3}
+.bm-row:first-of-type{border-top:0}
+.bm-row .st{font:700 14px var(--mono); text-align:center}
+.bm-row .id{font:700 12.5px var(--mono); color:var(--rust); white-space:nowrap}
+.bm-row .nm small{display:block; font-size:13.5px; color:var(--ink-2); margin-top:1px}
+.bm-row .dy{display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end}
+.bm-row .dy button{background:none; border:1px solid var(--rule); border-radius:999px; padding:1px 8px; font:700 11px var(--mono); color:var(--ink-2); white-space:nowrap}
+.bm-row .dy button:hover{border-color:var(--rust); color:var(--rust)}
+.bm-row .dy em{font:italic 13.5px var(--body); color:var(--ink-2)}
+.bm-row.done .st{color:var(--olive)} .bm-row.done .nm{color:var(--ink-2)}
+.bm-row.today .st{color:var(--rust)} .bm-row.today{background:linear-gradient(90deg, var(--warn-soft), transparent 70%)}
+.bm-row.missed .st{color:var(--alert)} .bm-row.future .st, .bm-row.none .st{color:var(--ink-2)}
+.bm-row.none .nm{color:var(--ink-2); font-style:italic}
+.bm-recall{margin-top:14px; padding:12px 14px; border:1px dashed var(--rule); background:var(--parchment)}
+.bm-recall .top{display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:baseline}
+.bm-recall b.big{font:400 24.5px var(--display)}
+.bm-recall .bar{margin:6px 0 4px; height:5px}
+.bm-recall ol{margin:6px 0 0; padding-left:20px; font-size:15px} .bm-recall li{margin:3px 0}
+.bm-recall li span{font:700 11px var(--mono); color:var(--rust); margin-right:6px}
+html.stack1 .bm-grid{grid-template-columns:minmax(0,1fr)} html.stack1 .bm-toc{border-right:0; padding-right:0; border-bottom:1px dashed var(--rule); padding-bottom:10px}
+/* Today's book trace inside a block */
+.trace{margin:8px 0 2px; padding:8px 12px; border-left:3px solid var(--olive); background:var(--parchment)}
+.trace + .trace{margin-top:6px}
+.trace .tr-ch{font:700 11.5px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--ink-2)}
+.trace .tr-ch b{color:var(--rust); margin-right:6px}
+.trace ul{list-style:none; margin:4px 0 0; padding:0}
+.trace li{display:grid; grid-template-columns:62px minmax(0,1fr); gap:8px; padding:2px 0; font-size:16.5px; line-height:1.3}
+.trace li span{font:700 12.5px/1.6 var(--mono); color:var(--rust)}
 footer.credits{max-width:1480px; margin:22px auto 0; font:italic 13.5px/1.4 var(--body); color:var(--ink-2); text-align:center}
 html.stack1 .banner .txt{padding-top:50px} html.stack1 .banner h1{font-size:36.5px}
 @media (prefers-reduced-motion: no-preference){ .bar > i{transition:width .5s ease} .tick{transition:background .15s} }
@@ -288,6 +336,7 @@ html.stack1 .banner .txt{padding-top:50px} html.stack1 .banner h1{font-size:36.5
   <main class="center" id="center"></main>
   <aside class="rail right" id="right"></aside>
 </div>
+<section class="bookmap" id="bookmap" aria-label="Book map"></section>
 <footer class="credits" id="credits">Art: Rembrandt, <i>The Night Watch</i>, 1642 (Rijksmuseum) · Abraham Mignon, <i>Still Life with Flowers and a Watch</i> (Rijksmuseum) · Frederic Edwin Church, <i>The Parthenon</i>, 1871 (The Met) · William Morris, <i>Willow</i> pattern · Vincent van Gogh, <i>Oleanders</i>, 1888 (The Met) · Pieter Claesz, <i>Vanitas Still Life with the Spinario</i>, 1628 (Rijksmuseum) · Hendrick Avercamp, <i>Winter Landscape with Ice Skaters</i>, c. 1608 (Rijksmuseum) · Johannes Vermeer, <i>The Milkmaid</i>, c. 1660 (Rijksmuseum) · Paul Cézanne, <i>Still Life with Apples and a Pot of Primroses</i>, c. 1890 (The Met) · Joseph H. Hidley, <i>Poestenkill, New York</i> (The Met) · Pieter Saenredam, <i>Interior of the St Odulphuskerk in Assendelft</i>, 1649 (Rijksmuseum). Public-domain works.</footer>
 <script src="data.js"></script>
 <script>
@@ -300,7 +349,10 @@ if(!D){ document.getElementById("center").innerHTML = '<div class="card"><h3>Dat
 function pad(n){return (n<10?"0":"")+n}
 function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
 function parse(s){var p=s.split("-").map(Number); return new Date(p[0],p[1]-1,p[2])}
-var START = parse(D.start), N = D.days.length;
+var START = parse(D.start), N = D.days.length, WEEKS = D.weeks || Math.ceil(N/7);
+var BOOK = {}; (D.book||[]).forEach(function(b){ BOOK[b.ch]=b; b.idx={}; b.rows.forEach(function(r){ b.idx[r[0]]=r; }); });
+var APPS_PLAN = D.days.reduce(function(a,d){return a+(d.appsTarget||0)},0);
+var CP_ONSITE = Object.keys(D.checkpoints).map(Number).sort(function(a,b){return a-b})[3] || N;
 var TODAY = (function(){ var m=/[?&]today=(\d{4}-\d{2}-\d{2})/.exec(location.search); return m?m[1]:ymd(new Date()); })();
 function idxOf(s){return Math.round((parse(s)-START)/864e5)}
 var todayIdx = idxOf(TODAY);                 // may be <0 (before start) or >=N (after end)
@@ -316,14 +368,14 @@ function addDays(s,n){var d=parse(s); d.setDate(d.getDate()+n); return ymd(d)}
 function blocksFor(day){
   if(day.wd==="Sat") return [
     {k:"recall",name:"Recall",mins:"20 min",text:"Five questions from your drill deck, out loud. Reveal the answer only after you've said yours, then rate yourself."},
-    {k:"build",name:"Build",mins:"100 min",text:day.deep.replace(/^Build · 100m:\s*/,""),done:day.done,refs:day.refs}];
+    {k:"build",name:"Build",mins:"100 min",text:day.deep.replace(/^Build · 100m:\s*/,""),done:day.done,refs:day.refs,book:day.book}];
   if(day.wd==="Sun") return [
-    {k:"mock",name:/^Retro/.test(day.deep)?"Retrospective":"Mock interview",mins:"60 min",text:day.deep.replace(/^(Mock|Retro) · 60m:\s*/,""),done:day.done},
+    {k:"mock",name:/^Retro/.test(day.deep)?"Retrospective":"Mock interview",mins:"60 min",text:day.deep.replace(/^(Mock|Retro) · 60m:\s*/,""),done:day.done,book:day.book},
     {k:"post",name:"LinkedIn post",mins:"30 min",text:"Draft and publish one post. Appendix G of the book has a 90-day calendar of prompts. Plain voice, relative numbers only."},
     {k:"review",name:"Weekly review",mins:"30 min",text:"Read the Field Report on the right, then: did this week's rows get done? Which topic is weakest? Which funnel stage leaks? Write next week's three priorities in the check-in note."}];
   return [
     {k:"recall",name:"Recall",mins:"20 min",text:"Five questions from your drill deck, out loud. Reveal the answer only after you've said yours, then rate yourself."},
-    {k:"deep",name:"Deep work",mins:"70 min",text:day.deep,done:day.done,refs:day.refs},
+    {k:"deep",name:/^Skim/.test(day.deep)?"Deep work · skim":"Deep work",mins:"70 min",text:day.deep,done:day.done,refs:day.refs,book:day.book},
     {k:"hunt",name:"Job hunt",mins:"30 min",text:day.hunt,hunt:true}];
 }
 function primaryKey(day){return day.wd==="Sat"?"build":day.wd==="Sun"?"mock":"deep"}
@@ -387,7 +439,7 @@ function save(){
 window.addEventListener("storage", function(e){
   if(e.key===KEY){ S=load(); render(); }
   else if(e.key==="offer90.nav" && e.newValue){        /* a day clicked in the #left/#right embed opens it in #today */
-    try{ var nv=JSON.parse(e.newValue); if(nv.i>=0 && nv.i<N && nv.i!==sel){ sel=nv.i; render(); } }catch(x){}
+    try{ var nv=JSON.parse(e.newValue); if(nv.i>=0 && nv.i<N && nv.i!==sel){ sel=nv.i; bmCh=null; render(); } }catch(x){}
   }
   else if(e.key==="offer90.theme"){ theme=e.newValue||"auto"; applyTheme(theme); render(); }
 });
@@ -462,9 +514,9 @@ var sel = todayClamp, revealed={}, quoteShift=0, backupMsg="", confirmRestore=nu
 /* The view comes from ?view=part2 (survives Notion embeds) or, as a fallback, from #part2 */
 function mode(){
   var q=/[?&]view=([a-z0-9]+)/i.exec(location.search), h=(q?q[1]:(location.hash||"").replace("#","")).toLowerCase();
-  return /^(left|right|today|part[1-5])$/.test(h)?h:"full";
+  return /^(left|right|today|part[1-6])$/.test(h)?h:"full";
 }
-function part(){ var m=/^part([1-5])$/.exec(mode()); return m?+m[1]:0; }   /* #part1..#part3: full 3-column layout, split into rows for Notion */
+function part(){ var m=/^part([1-6])$/.exec(mode()); return m?+m[1]:0; }   /* #part1..#part3: full 3-column layout, split into rows for Notion */
 function broadcastSel(){ try{ localStorage.setItem("offer90.nav", JSON.stringify({i:sel, t:Date.now()})); }catch(x){} }
 /* Which row each card belongs to (see SETUP.md):
    left   1: date, progress        2: streak & harvest           3: quote, the road
@@ -472,36 +524,95 @@ function broadcastSel(){ try{ localStorage.setItem("offer90.nav", JSON.stringify
    right  1: field report          2: funnel, topic strength      3: quote, backup, vase */
 function applyPart(p){
   function show(kids, partOf){ for(var i=0,n=0;i<kids.length;i++){ var k=kids[i], dp=k.getAttribute("data-p"); k.style.display = ((dp? +dp : partOf(k,n++))===p) ? "" : "none"; } }
-  show(document.getElementById("left").children,  function(k,i){ return k.classList.contains("np")?4 : i<2?1 : i<3?2 : 3; });
-  show(document.getElementById("right").children, function(k,i){ return k.classList.contains("np")?4 : i<1?1 : i<2?2 : 3; });
+  show(document.getElementById("left").children,  function(k,i){ return k.classList.contains("np")?5 : i<2?1 : i<3?2 : 3; });
+  show(document.getElementById("right").children, function(k,i){ return k.classList.contains("np")?5 : i<1?1 : i<2?2 : 3; });
   var cen=document.getElementById("center"), kids=cen.children, firstBlock=-1;
   for(var j=0;j<kids.length;j++){ if(kids[j].classList.contains("block")){ firstBlock=j; break; } }
-  show(kids, function(k,i){ if(k.classList.contains("np")) return 4; if(i<=firstBlock) return 1; if(k.classList.contains("block")||k.classList.contains("outputs")) return 2; return 3; });
+  show(kids, function(k,i){ if(k.classList.contains("np")) return 5; if(i<=firstBlock) return 1; if(k.classList.contains("block")||k.classList.contains("outputs")) return 2; return 3; });
   if(p===2||p===3){ var day=D.days[sel];
     cen.insertAdjacentHTML("afterbegin", '<div class="cont"><span class="eyebrow">Day '+day.n+' · '+esc(longDate(day))+' · continued</span></div>'); }
 }
 
 
-/* ---------- key ideas per week (condensed from the book's chapters) ---------- */
-var KEYIDEAS={
-1:["The target: roles, tiers, offers","Ch 0, 42, 43",["Job family beats company: pick the family, then the tier, then the company.","Sell the same work as decision scientist, risk DS or fraud strategy lead. That's where 40+ LPA sits.","Year-2+ value = fixed + expected variable + equity after a haircut (listed RSUs ~10%, private ESOPs 50–70%).","Positioning: “I’m a [title] who [business outcome] using [risk domain × data × AI].”","Channels, best first: referral › recruiter › outreach › cold application."]],
-2:["Fraud taxonomy → decisioning","Ch 5, 6",["Two axes organise all fraud: first- vs third-party × authorised vs unauthorised.","For any fraud type: modus operandi → signals → data → controls → metrics.","Labels lie: chargebacks take months, and declined transactions never get a label.","Thresholds come from money: decline when p › p* = (mA + L) ÷ (A + mA + L)."]],
-3:["Strategy → metrics & root cause","Ch 6, 7",["A step-up band (OTP/3DS) between approve and decline cut total cost ~35% in the lab.","Champion–challenger with a 1–2% holdout; read results only after labels mature.","Root cause: Is it real? → Where? → Mix or rate? → Why? → Contain and fix.","FPR = FP ÷ (FP + TN) is not the FP ratio = FP ÷ TP. PSI › 0.25 means act."]],
-4:["SQL under time pressure","Ch 10",["Windows: PARTITION BY who ORDER BY when, plus a tiebreaker (peers are included otherwise).","Use NOT EXISTS, never NOT IN: one NULL breaks NOT IN.","Sessions: new = gap › 30 min; session_id = running sum of new.","Streaks (islands): day − row_number() stays constant inside a streak.","Money in integer minor units or DECIMAL, never float."]],
-5:["SQL speed → experimentation","Ch 10, 12",["Target pace: 5 questions on one table in 30 minutes.","Reconciliation: FULL OUTER JOIN and return only the breaks.","Fraud A/B tests break on label delay, selective labels, feedback loops and adversaries.","Quick sample size: n per arm ≈ 16 ÷ (relative lift² × base rate)."]],
-6:["Experimentation in risk","Ch 12",["Read only after labels mature: +₹147/txn at day 14 became −₹184/txn at day 90.","Peeking 20 times turned a 5% false-positive rate into 24%.","CUPED cuts variance by about ρ² (74% in the lab).","Can’t randomise? DiD, synthetic control, or RDD at score cut-offs.","Primary metric: net value per transaction, with guardrails written down first."]],
-7:["Features, leakage & models","Ch 14, 15",["One feature with AUC › 0.95 on its own? Suspect leakage and run the truncation test.","A time-based split does not fix target leakage.","Point-in-time features: only data that had arrived by time t.","On imbalanced data use PR-AUC vs base rate, recall at the operating point and lift deciles."]],
-8:["Model decisions & deployment","Ch 15–17",["Recalibrate (isotonic/Platt), then apply p* to calibrated scores: 17% cheaper than the best single threshold.","Train | validate (early stop + calibrate) | out-of-time test. Never tune on the test set.","Explain with SHAP and reason codes (Ch 16); the real-time path has ~50 ms (Ch 17).","Monitor calibration every month, not just AUC."]],
-9:["Credit risk → guesstimates","Ch 8, 35",["Bad = ever 90+ DPD within 12 months, built on point-in-time features.","Information value: ‹0.02 none · 0.1–0.3 medium · ›0.5 check for leakage.","Compare cut-offs with swap sets at an equal approval rate.","EL = PD × LGD × EAD; a limit increase pays only if extra margin › extra EL.","Guesstimates: clarify → formula → round → triangulate → “so what”."]],
-10:["Case studies","Ch 34",["Clarify objective, owner and constraints → MECE structure → numbers → recommendation → test.","Always land on a recommendation and how you’d measure it.","Fraud spike case: +151% raw shrank to +28% once the data was cleaned. Check “is it real?” first.","BNPL break-even loss = take rate − funding − processing."]],
-11:["Senior signals: design, AML, AI, pay","Ch 22, 9, 31, 39",["Know one design cold: real-time fraud scoring, from capacity maths to failure modes.","Money invariants: idempotency, double entry, reconciliation.","AML: scenarios mapped to typologies, below-the-line testing, alert → case → STR.","AI: a grounded alert-narrative writer with a number-checking eval. It never closes alerts alone.","Walk-away number = current package × 1.25–1.3."]],
-12:["Company prep & mock loops","Ch 37, 43",["CARL: Context 15 s · Action 60% (“I”, the hard choice) · Result in relative terms · Learning.","Top stories: a disagreement, a risk you caught, a cross-functional deadline, explaining simply.","Diagnose the funnel: ‹1 screen per 15 applications → targeting or resume; technical fails → SQL or domain.","Use each story at most twice per loop, from different angles."]],
-13:["Offers & negotiation","Ch 39, 43",["Rank offers by year-2+ value, not headline CTC.","Ask for the band before you name a number.","Counter with: year-2 value + your best alternative + a specific ask + a close.","Also negotiate title or level, joining bonus, notice buyout, early review.","Cluster offers within 2–3 weeks so they can be compared."]]
-};
-function keyIdeasCard(week){
-  var k=KEYIDEAS[week]; if(!k) return "";
-  return '<section class="card keys"><h3>Key ideas · Week '+week+'</h3><div class="eyebrow">'+esc(k[0])+' · '+esc(k[1])+'</div><ul>'+
-    k[2].map(function(t){return '<li>'+esc(t)+'</li>'}).join("")+'</ul><p class="note">Say these out loud until they come without notes. Full detail: Focus Overviews in Notion.</p></section>';
+/* ---------- key ideas: bold lines from the current chapter's own "Mental models" section ---------- */
+function keyChapter(day){
+  if(day.ch && D.keys[day.ch]) return day.ch;
+  for(var i=day.n-1;i>=0;i--){ var d=D.days[i]; if(d.week!==day.week) break; if(d.ch && D.keys[d.ch]) return d.ch; }
+  for(var j=day.n-1;j<N;j++){ var e=D.days[j]; if(e.week!==day.week) break; if(e.ch && D.keys[e.ch]) return e.ch; }
+  return null;
+}
+function keyIdeasCard(day){
+  var c=keyChapter(day), k=c&&D.keys[c]; if(!k) return "";
+  var b=BOOK[c];
+  return '<section class="card keys"><h3>Key ideas · '+esc(b?b.label:"")+'</h3><div class="eyebrow">'+esc(b?b.title:"")+' · from '+esc(k.from)+'</div><ul>'+
+    k.items.map(function(t){return '<li>'+esc(t)+'</li>'}).join("")+'</ul><p class="note">Say these out loud until they come without notes. Every topic you study is listed under its chapter in the Book map.</p></section>';
+}
+
+/* ---------- book trace + book map ---------- */
+function rowLabel(id){ return /^3\.\d+$/.test(id) ? "§"+id : id; }
+function traceHTML(book){
+  if(!book || !book.length) return "";
+  var h="", cur=null;
+  book.forEach(function(p){
+    var b=BOOK[p[0]]; if(!b) return;
+    if(cur!==p[0]){ if(cur!==null) h+='</ul></div>'; cur=p[0]; h+='<div class="trace"><div class="tr-ch"><b>'+esc(b.label)+'</b>'+esc(b.title)+'</div><ul>'; }
+    var r=b.idx[p[1]]; h+='<li><span>'+esc(rowLabel(p[1]))+'</span>'+esc(r?r[1]:p[1])+'</li>';
+  });
+  return h+(cur!==null?'</ul></div>':'');
+}
+var bmCh=null;
+function dayChapter(day){
+  if(day.ch && BOOK[day.ch]) return day.ch;
+  if(day.book && day.book.length && BOOK[day.book[0][0]]) return day.book[0][0];
+  for(var i=day.n-2;i>=0;i--){ var d=D.days[i]; if(d.ch && BOOK[d.ch]) return d.ch; }
+  return D.book[0].ch;
+}
+function rowState(r){
+  var ds=r[2]; if(!ds.length) return "none";
+  if(ds.some(function(n){ var d=D.days[n-1]; return ticked("d"+n+":"+primaryKey(d)); })) return "done";
+  if(ds.indexOf(todayIdx+1)>=0) return "today";
+  if(ds.every(function(n){return n-1<todayIdx})) return "missed";
+  return "future";
+}
+var ST_GLYPH={done:"✓", today:"●", missed:"!", future:"○", none:"–"};
+function chRecall(c){
+  var qs=D.drill.filter(function(q){return q.ch===c}), rated=qs.filter(function(q){var r=S.drill[q.id]; return r && r.c;});
+  var sum=rated.reduce(function(a,q){return a+S.drill[q.id].c},0);
+  var weak=rated.slice().sort(function(a,b){return S.drill[a.id].c-S.drill[b.id].c || (S.drill[a.id].t<S.drill[b.id].t?-1:1)}).filter(function(q){return S.drill[q.id].c<=3}).slice(0,3);
+  return {n:qs.length, rated:rated.length, avg:rated.length?sum/rated.length:null, weak:weak};
+}
+function dayChip(n){ var d=D.days[n-1]; return '<button data-act="goto" data-i="'+(n-1)+'" title="Open Day '+n+'">Day '+n+' · '+esc(d.wd+" "+nice(d.date))+'</button>'; }
+function renderBookMap(){
+  var cur=bmCh && BOOK[bmCh] ? bmCh : dayChapter(D.days[sel]), todayCh=todayIdx>=0&&todayIdx<N ? dayChapter(D.days[todayIdx]) : null;
+  var toc="";
+  D.book.forEach(function(b){
+    var sched=b.rows.filter(function(r){return r[2].length}), dn=sched.filter(function(r){return rowState(r)==="done"}).length, rc=chRecall(b.ch);
+    toc+='<button data-act="bmch" data-c="'+esc(b.ch)+'" aria-current="'+(b.ch===cur)+'"'+(b.ch===todayCh?' class="now"':'')+'><span class="lb">'+esc(b.label.replace("Appendix","App."))+'</span><span class="tt">'+esc(b.title)+'</span>'+
+      '<span class="ct tnum">'+dn+'/'+sched.length+(rc.avg!==null?' · '+rc.avg.toFixed(1)+'★':'')+'</span>'+bar(sched.length?dn/sched.length:0)+'</button>';
+  });
+  var b=BOOK[cur], rows="", groupRows=[];
+  /* consecutive problems / questions studied on the same day collapse into one line */
+  b.rows.forEach(function(r){
+    var last=groupRows[groupRows.length-1], kind=/^(P\d|Q\d)/.test(r[0]);
+    if(kind && last && last.kind && last.days===r[2].join(",") && last.items[0][0][0]===r[0][0]) last.items.push(r);
+    else groupRows.push({kind:kind, days:r[2].join(","), items:[r]});
+  });
+  groupRows.forEach(function(g){
+    var r0=g.items[0], st=rowState(r0), id=g.items.length>1 ? r0[0]+"–"+g.items[g.items.length-1][0] : rowLabel(r0[0]);
+    var nm = g.items.length>1 ? esc(g.items.length+(r0[0][0]==="P"?" problems":" questions"))+'<small>'+g.items.map(function(r){return esc(r[0]+" "+r[1])}).join(" · ")+'</small>' : esc(r0[1]);
+    rows+='<div class="bm-row '+st+'"><span class="st" aria-label="'+st+'">'+ST_GLYPH[st]+'</span><span class="id">'+esc(id)+'</span><span class="nm">'+nm+'</span><span class="dy">'+
+      (r0[2].length ? r0[2].map(dayChip).join("") : '<em>not in the plan</em>')+'</span></div>';
+  });
+  var rc=chRecall(cur), rec;
+  if(!rc.n) rec='<div class="bm-recall"><span class="eyebrow">Recall score</span><div class="small muted">This chapter has no questions in your recall deck.</div></div>';
+  else rec='<div class="bm-recall"><div class="top"><span class="eyebrow">Recall score · '+esc(b.label)+' questions</span><span class="small muted tnum">'+rc.rated+' of '+rc.n+' rated</span></div>'+
+    '<b class="big tnum">'+(rc.avg===null?"not rated yet":rc.avg.toFixed(1)+" / 5")+'</b>'+bar(rc.avg===null?0:rc.avg/5, rc.avg!==null&&rc.avg<3?"rust":rc.avg!==null&&rc.avg<4?"ochre":"")+
+    (rc.weak.length?'<div class="eyebrow" style="margin-top:6px">Weakest</div><ol>'+rc.weak.map(function(q){return '<li><span>'+esc(q.id)+' · '+S.drill[q.id].c+'/5</span>'+esc(q.q)+'</li>'}).join("")+'</ol>':
+      (rc.rated?'<div class="small muted">Nothing below 4 out of 5. Well kept.</div>':'<div class="small muted">Ratings appear here as these questions come up in your daily recall.</div>'))+'</div>';
+  return '<section class="card bm"><div class="bm-head"><div><h3>Book map</h3><div class="eyebrow">The 10x Fintech Playbook · every topic by chapter and section, with the day you study it</div></div>'+
+    '<div class="bm-legend"><span>✓ done</span><span>● today</span><span>○ planned</span><span>! missed</span></div></div>'+
+    '<div class="bm-grid"><nav class="bm-toc" aria-label="Chapters">'+toc+'</nav><div class="bm-detail"><h4>'+esc(b.label)+' — '+esc(b.title)+'</h4>'+
+    '<div class="sub">'+b.rows.filter(function(r){return r[2].length}).length+' topics in the plan · click a day to open it</div>'+rows+rec+'</div></div></section>';
 }
 
 /* ---------- helpers ---------- */
@@ -558,19 +669,19 @@ function firstOverdueDay(st){ var o=st.overdue.filter(function(it){return it.kin
 function renderLeft(st){
   var day=D.days[todayClamp], h="";
   var dayLabel = todayIdx<0 ? '<div class="day-big">'+(-todayIdx)+'<small>day'+(todayIdx===-1?"":"s")+' to go</small></div>'
-    : todayIdx>=N ? '<div class="day-big">91<small>/ 91 · complete</small></div>'
-    : '<div class="day-big tnum">'+(todayIdx+1)+'<small>/ 91</small></div>';
+    : todayIdx>=N ? '<div class="day-big">'+N+'<small>/ '+N+' · complete</small></div>'
+    : '<div class="day-big tnum">'+(todayIdx+1)+'<small>/ '+N+'</small></div>';
   var left = todayIdx<0? "Starts Mon 23 Nov" : todayIdx>=N ? "Plan finished" : (N-1-todayIdx)+" days left";
   h+='<section class="card crest"><div class="willow" aria-hidden="true"></div><div class="eyebrow">The Almanac · '+esc(nice(TODAY))+'</div>'+dayLabel+
-     '<div class="meta"><span class="pill olive">Week '+day.week+' of 13</span><span class="pill">'+esc(day.phase)+'</span><span class="pill ochre">'+left+'</span></div></section>';
+     '<div class="meta"><span class="pill olive">Week '+day.week+' of '+WEEKS+'</span><span class="pill">'+esc(day.phase)+'</span><span class="pill ochre">'+left+'</span></div></section>';
   var pace = st.pace===null ? "—" : pct(st.pace)+"%";
   h+='<section class="card"><h3>Progress</h3><div class="ring-wrap">'+ring(st.pct)+'<div class="bars">'+
      '<div class="bar-row"><div class="top"><span>On pace</span><b class="tnum">'+pace+'</b></div>'+bar(st.pace===null?0:st.pace, st.pace!==null&&st.pace<0.7?"rust":st.pace!==null&&st.pace<0.85?"ochre":"")+'</div>'+
      '<div class="bar-row"><div class="top"><span>This week</span><b class="tnum">'+pct(st.wkPct)+'%</b></div>'+bar(st.wkPct)+'</div>'+
      '</div></div><p class="small muted" style="margin:10px 0 0"><span class="tnum">'+st.done+'</span> of <span class="tnum">'+st.total+'</span> tasks ticked. "On pace" counts only what was due before today.</p></section>';
   // harvest grid
-  var g='<div class="grid-head"><span></span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div><div class="harvest">';
-  for(var w=0; w<13; w++){
+  var g='<div class="grid-head"><span></span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div><div class="harvest'+(WEEKS>13?" long":"")+'">';
+  for(var w=0; w<WEEKS; w++){
     g+='<span class="wk">W'+(w+1)+'</span>';
     for(var dI=0; dI<7; dI++){
       var i=w*7+dI, s=dayStatus(i), cls="cell "+(s==="open"?"":s)+(i===todayIdx?" today":"")+(i===sel?" sel":"");
@@ -599,13 +710,14 @@ function renderLeft(st){
 /* A painting that fills the leftover space at the bottom of a column in the #part views.
    It never adds height: flex-basis 0, absolutely positioned card, and the 18px rail gap is cancelled. */
 function fillPic(partNo, img, alt, pos){
+  if(partNo===4) partNo=5;   /* the notebook row is now part 5 */
   return '<div class="fill" data-p="'+partNo+'"><section class="card pic"><div class="frame"><img src="'+img+'" alt="'+esc(alt)+'" style="object-position:'+(pos||"50% 50%")+'" loading="lazy"></div></section></div>';
 }
 /* In #part1-4 the layout stretches to the embed's full height, so the fill paintings reach its bottom edge.
    min-height only: if the embed is shorter than the content, nothing changes. */
 function sizeParts(){
   var app=document.getElementById("app"), p=part();
-  if(p>=1 && p<=4){ var z=parseFloat(document.documentElement.style.zoom||1)||1; app.style.minHeight=Math.max(0, Math.floor(window.innerHeight/z - 49))+"px"; }
+  if(p>=1 && p<=5 && p!==4){ var z=parseFloat(document.documentElement.style.zoom||1)||1; app.style.minHeight=Math.max(0, Math.floor(window.innerHeight/z - 49))+"px"; }
   else app.style.minHeight="";
 }
 function checkFills(){
@@ -618,7 +730,7 @@ function backupCard(){
   var when = lastSaved? "saved "+pad(lastSaved.getHours())+":"+pad(lastSaved.getMinutes()) : "saved";
   h+='<section class="card backup np"><h3>Backup</h3><div class="saved'+(storageOK?"":" bad")+'"><i></i>'+(storageOK?"Progress "+when+" in this browser":"This browser blocks saving. Copy a backup code after each session.")+'</div>'+
      '<p class="note">Ticks live in this browser only. To move to another computer, copy the code there and restore it.</p>'+
-     '<p class="note" style="margin-top:4px">Dashboard version 17</p>'+
+     '<p class="note" style="margin-top:4px">Dashboard version 18</p>'+
      '<textarea id="bk" aria-label="Backup code" placeholder="Paste a backup code here to restore">'+'</textarea>'+
      '<div class="row"><button class="btn" data-act="copy">Copy backup code</button><button class="btn" data-act="restore">Restore</button></div>'+
      (backupMsg?'<p class="note" role="status">'+esc(backupMsg)+'</p>':'')+
@@ -653,7 +765,7 @@ function renderCenter(){
   var day=D.days[sel], blocks=blocksFor(day), keys=dayBlocks(day), nd=keys.filter(ticked).length;
   var h='<section class="banner"><img src="night-watch.jpg" alt="Rembrandt, The Night Watch"><div class="tools"><button data-act="theme" aria-label="Change colour theme">Theme: '+esc(theme)+'</button></div>'+
     '<div class="txt"><div class="eyebrow">Decision Scientist · Risk DS · Fraud Strategy Lead</div><h1>Offer in 90 Days</h1><p>'+
-    (todayIdx<0?"The march begins on Monday, 23 November. Two hours a day, ninety-one days, one offer.":"Two hours a day. Today's orders are below.")+'</p></div></section>';
+    (todayIdx<0?"The march begins on Monday, 23 November. Two hours a day, "+N+" days, one offer.":"Two hours a day. Today's orders are below.")+'</p></div></section>';
   var isToday = sel===todayIdx;
   h+='<div class="daynav"><button class="btn" data-act="prev" '+(sel===0?"disabled":"")+' aria-label="Previous day">‹ Prev</button>'+
      '<div class="when"><b>'+esc(longDate(day))+'</b><span>Day '+day.n+' · Week '+day.week+(isToday?" · Today":sel<todayIdx?" · Past":" · Upcoming")+'</span></div>'+
@@ -665,10 +777,10 @@ function renderCenter(){
   blocks.forEach(function(b){
     var k="d"+day.n+":"+b.k, on=ticked(k), id="t_"+k.replace(":","_");
     h+='<section class="card block'+(on?" is-done":"")+'"><input type="checkbox" class="tick" id="'+id+'" data-act="tick" data-k="'+k+'" '+(on?"checked":"")+'>'+
-       '<div class="body"><div class="head"><label for="'+id+'">'+esc(b.name)+'</label><span class="mins">'+esc(b.mins)+'</span></div><p>'+esc(b.text)+'</p>';
+       '<div class="body"><div class="head"><label for="'+id+'">'+esc(b.name)+'</label><span class="mins">'+esc(b.mins)+'</span></div>'+traceHTML(b.book)+'<p>'+esc(b.text)+'</p>';
     if(b.k==="recall") h+=renderDrill(day);
     if(b.done) h+='<div class="doneline"><b>Done when</b>'+esc(b.done)+'</div>';
-    if(b.refs) h+='<div class="refs">Book: '+esc(b.refs)+'</div>';
+    if(b.refs) h+='<div class="refs">Book: '+esc(b.refs.replace(/^((?:ch\d+|appendix)_[a-z0-9_]+\.md).*/,"book/$1"))+'</div>';
     if(b.hunt) h+=renderSteppers(day);
     h+='</div></section>';
   });
@@ -693,7 +805,7 @@ function renderCenter(){
   var en=[[1,"Drained"],[2,"Low"],[3,"Steady"],[4,"Good"],[5,"Sharp"]].map(function(e){return '<button data-act="energy" data-v="'+e[0]+'" aria-pressed="'+(lg.energy===e[0])+'">'+e[0]+' · '+e[1]+'</button>'}).join("");
   h+='<section class="card"><h3>Evening check-in</h3><div class="eyebrow">Energy</div><div class="energy">'+en+'</div>'+
      '<p class="note" style="margin:0">Write the day’s notes in the Notebook at the bottom of the page.</p></section>';
-  h+=keyIdeasCard(day.week);
+  h+=keyIdeasCard(day);
   h+=notebookCard(day, lg);
   return h;
 }
@@ -729,8 +841,8 @@ function renderRight(st){
   function row(name,sub,val,k){ return '<div class="frow"><div class="nm">'+name+'<em>'+sub+'</em></div>'+(k?'<div class="mini"><button data-act="funnel" data-k="'+k+'" data-v="-1" aria-label="Remove one '+name+'">−</button><b class="tnum">'+val+'</b><button data-act="funnel" data-k="'+k+'" data-v="1" aria-label="Add one '+name+'">+</button></div>':'<div class="mini"><b class="tnum">'+val+'</b></div>')+'</div>'; }
   var rate = st.apps? (F.screens/st.apps*100).toFixed(0)+"% screen rate":"no applications yet";
   h+='<section class="card"><h3>Job funnel</h3>'+
-     row("Referral messages","target to date "+st.msgsDue,st.msgs)+row("Applications","target to date "+st.appsDue+" · plan 78",st.apps)+
-     row("Screens",rate,F.screens,"screens")+row("Technical rounds","",F.technical,"technical")+row("Onsites","target 2+ by Day 77",F.onsite,"onsite")+row("Offers","goal: 1+ at 40 LPA",F.offers,"offers")+
+     row("Referral messages","target to date "+st.msgsDue,st.msgs)+row("Applications","target to date "+st.appsDue+" · plan "+APPS_PLAN,st.apps)+
+     row("Screens",rate,F.screens,"screens")+row("Technical rounds","",F.technical,"technical")+row("Onsites","target 2+ by Day "+CP_ONSITE,F.onsite,"onsite")+row("Offers","goal: 1+ at 40 LPA",F.offers,"offers")+
      '<p class="note">Log messages and applications in each day’s Job hunt block. Add a screen, round or offer here the day it happens.</p></section>';
   h+='<section class="card pic" data-p="2"><div class="frame"><img src="mignon-flowers.jpg" alt="Abraham Mignon, Still Life with Flowers and a Watch" style="height:230px;object-position:50% 40%" loading="lazy"></div></section>';
   var tops=topicStats(), th='';
@@ -754,12 +866,15 @@ function render(){
   if(m==="full"||m==="left") document.getElementById("left").innerHTML=renderLeft(st);
   if(m==="full"||m==="today") document.getElementById("center").innerHTML=renderCenter();
   if(m==="full"||m==="right") document.getElementById("right").innerHTML=renderRight(st);
-  document.documentElement.classList.toggle("parts", pt>=1 && pt<=4);
-  if(pt) applyPart(pt);
+  document.documentElement.classList.toggle("parts", pt>=1 && pt<=5 && pt!==4);
+  if(pt && pt!==4 && pt!==6) applyPart(pt);
+  var bm=document.getElementById("bookmap"), showBm = (mode()==="full" && !pt) || pt===4;
+  bm.hidden=!showBm; if(showBm) bm.innerHTML=renderBookMap();
   sizeParts(); checkFills();
-  document.getElementById("app").style.display = (pt===5) ? "none" : "";
-  document.getElementById("credits").hidden = !(mode()==="full" || pt===5);
-  document.documentElement.classList.toggle("p5", pt===5);
+  document.getElementById("app").style.display = (pt===4 || pt===6) ? "none" : "";
+  document.getElementById("credits").hidden = !((mode()==="full" && !pt) || pt===6);
+  document.documentElement.classList.toggle("p4", pt===4);
+  document.documentElement.classList.toggle("p6", pt===6);
   if(focusId){ var el=document.getElementById(focusId); if(el && el.id!=="note" && el.id!=="bk") el.focus({preventScroll:true}); }
   window.scrollTo(0, keepScroll);
 }
@@ -784,8 +899,9 @@ document.addEventListener("click", function(e){
   if(a==="prev"&&sel>0){sel--; broadcastSel(); render(); scrollTopCenter();}
   else if(a==="next"&&sel<N-1){sel++; broadcastSel(); render(); scrollTopCenter();}
   else if(a==="today"){sel=todayClamp; broadcastSel(); render(); scrollTopCenter();}
-  else if(a==="goto"){sel=+b.getAttribute("data-i"); broadcastSel(); render(); scrollTopCenter();}
+  else if(a==="goto"){ var inBm=!!b.closest(".bookmap"); sel=+b.getAttribute("data-i"); bmCh=inBm?dayChapter(D.days[sel]):null; broadcastSel(); render(); if(!inBm) scrollTopCenter(); }
   else if(a==="quote"){quoteShift++; render();}
+  else if(a==="bmch"){ bmCh=b.getAttribute("data-c"); render(); }
   else if(a==="theme"){ theme = theme==="auto"?"light":theme==="light"?"dark":"auto"; try{localStorage.setItem(THEMEKEY,theme)}catch(x){} applyTheme(theme); render(); }
   else if(a==="reveal"){ revealed[day.date+b.getAttribute("data-id")]=1; render(); }
   else if(a==="rate"){
