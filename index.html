@@ -514,7 +514,11 @@ var sel = todayClamp, revealed={}, quoteShift=0, backupMsg="", confirmRestore=nu
 /* The view comes from ?view=part2 (survives Notion embeds) or, as a fallback, from #part2 */
 function mode(){
   var q=/[?&]view=([a-z0-9]+)/i.exec(location.search), h=(q?q[1]:(location.hash||"").replace("#","")).toLowerCase();
-  return /^(left|right|today|part[1-6])$/.test(h)?h:"full";
+  if(/^(left|right|today|part[1-6])$/.test(h)) return h;
+  /* forgiving: "view=part 4", "view=Part-4", "?v=18view=part4", "#part4" */
+  var loose=/part\W*([1-6])/i.exec(decodeURIComponent(location.search+" "+location.hash));
+  if(loose) return "part"+loose[1];
+  var side=/view\W*(left|right|today)/i.exec(location.search); return side?side[1].toLowerCase():"full";
 }
 function part(){ var m=/^part([1-6])$/.exec(mode()); return m?+m[1]:0; }   /* #part1..#part3: full 3-column layout, split into rows for Notion */
 function broadcastSel(){ try{ localStorage.setItem("offer90.nav", JSON.stringify({i:sel, t:Date.now()})); }catch(x){} }
@@ -730,7 +734,7 @@ function backupCard(){
   var when = lastSaved? "saved "+pad(lastSaved.getHours())+":"+pad(lastSaved.getMinutes()) : "saved";
   h+='<section class="card backup np"><h3>Backup</h3><div class="saved'+(storageOK?"":" bad")+'"><i></i>'+(storageOK?"Progress "+when+" in this browser":"This browser blocks saving. Copy a backup code after each session.")+'</div>'+
      '<p class="note">Ticks live in this browser only. To move to another computer, copy the code there and restore it.</p>'+
-     '<p class="note" style="margin-top:4px">Dashboard version 18</p>'+
+     '<p class="note" style="margin-top:4px">Dashboard version 19</p>'+
      '<textarea id="bk" aria-label="Backup code" placeholder="Paste a backup code here to restore">'+'</textarea>'+
      '<div class="row"><button class="btn" data-act="copy">Copy backup code</button><button class="btn" data-act="restore">Restore</button></div>'+
      (backupMsg?'<p class="note" role="status">'+esc(backupMsg)+'</p>':'')+
