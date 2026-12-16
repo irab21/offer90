@@ -367,7 +367,7 @@ html.p4 .bm-toc{max-height:calc(100vh - 150px); overflow-y:auto}
   <aside class="rail right" id="right"></aside>
 </div>
 <section class="bookmap" id="bookmap" aria-label="Book map"></section>
-<footer class="credits" id="credits">Art: Rembrandt, <i>The Night Watch</i>, 1642 (Rijksmuseum) · Abraham Mignon, <i>Still Life with Flowers and a Watch</i> (Rijksmuseum) · Frederic Edwin Church, <i>The Parthenon</i>, 1871 (The Met) · William Morris, <i>Willow</i> pattern · Vincent van Gogh, <i>Oleanders</i>, 1888 (The Met) · Pieter Claesz, <i>Vanitas Still Life with the Spinario</i>, 1628 (Rijksmuseum) · Hendrick Avercamp, <i>Winter Landscape with Ice Skaters</i>, c. 1608 (Rijksmuseum) · Johannes Vermeer, <i>The Milkmaid</i>, c. 1660 (Rijksmuseum) · Paul Cézanne, <i>Still Life with Apples and a Pot of Primroses</i>, c. 1890 (The Met) · Joseph H. Hidley, <i>Poestenkill, New York</i> (The Met) · Pieter Saenredam, <i>Interior of the St Odulphuskerk in Assendelft</i>, 1649 (Rijksmuseum) · Meindert Hobbema, <i>The Avenue at Middelharnis</i>, 1689 (National Gallery, London). Public-domain works.</footer>
+<footer class="credits" id="credits">Art: Rembrandt, <i>The Night Watch</i>, 1642 (Rijksmuseum) · Abraham Mignon, <i>Still Life with Flowers and a Watch</i> (Rijksmuseum) · Frederic Edwin Church, <i>The Parthenon</i>, 1871 (The Met) · William Morris, <i>Willow</i> pattern · Vincent van Gogh, <i>Oleanders</i>, 1888 (The Met) · Pieter Claesz, <i>Vanitas Still Life with the Spinario</i>, 1628 (Rijksmuseum) · Hendrick Avercamp, <i>Winter Landscape with Ice Skaters</i>, c. 1608 (Rijksmuseum) · Johannes Vermeer, <i>The Milkmaid</i>, c. 1660 (Rijksmuseum) · Paul Cézanne, <i>Still Life with Apples and a Pot of Primroses</i>, c. 1890 (The Met) · Joseph H. Hidley, <i>Poestenkill, New York</i> (The Met) · Pieter Saenredam, <i>Interior of the St Odulphuskerk in Assendelft</i>, 1649 (Rijksmuseum). Public-domain works.</footer>
 <script src="data.js?v=20.1"></script>
 <script>
 (function(){
@@ -562,7 +562,7 @@ function applyPart(p){
   show(document.getElementById("right").children, function(k,i){ return k.classList.contains("np")?5 : i<1?1 : i<2?2 : 3; });
   var cen=document.getElementById("center"), kids=cen.children, firstBlock=-1;
   for(var j=0;j<kids.length;j++){ if(kids[j].classList.contains("block")){ firstBlock=j; break; } }
-  show(kids, function(k,i){ if(k.classList.contains("np")) return 5; if(firstBlock<0 || i<firstBlock) return 1; if(k.classList.contains("block")) return 2; return 3; });
+  show(kids, function(k,i){ if(k.classList.contains("np")) return 5; if(i<=firstBlock) return 1; if(k.classList.contains("block")) return 2; return 3; });
   if(p===2||p===3) cen.insertAdjacentHTML("afterbegin", '<div class="cont"><span class="eyebrow">Session '+SS[sel].n+' · '+esc(SS[sel].focus)+' · continued</span></div>');
 }
 
@@ -699,7 +699,6 @@ function renderLeft(st){
      (cp?'<div class="bar-row"><div class="top"><span>'+esc(s.label)+'</span><b class="tnum">'+cp.d+'/'+cp.n+'</b></div>'+bar(cp.n?cp.d/cp.n:0)+'</div>':'')+
      '<div class="bar-row"><div class="top"><span>'+esc(phs.name)+'</span><b class="tnum">'+pct(pk.length?pd/pk.length:0)+'%</b></div>'+bar(pk.length?pd/pk.length:0,"ochre")+'</div>'+
      '</div></div><p class="small muted" style="margin:10px 0 0"><span class="tnum">'+st.done+'</span> of <span class="tnum">'+TOTAL+'</span> topics ticked.'+(st.last?' Last studied '+esc(longDate(st.last))+'.':'')+'</p></section>';
-  h+=fillPic(1,"hobbema-avenue.jpg","Meindert Hobbema, The Avenue at Middelharnis","50% 45%");
   var g='<div class="grid-head"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="harvest long">';
   for(var r=0; r<Math.ceil(NS/7); r++){
     g+='<span class="wk">'+(r*7+1)+'</span>';
