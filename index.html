@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Offer in 90 Days</title>
-<meta name="description" content="A day-by-day study and job-search dashboard, traced to the book: today's tasks, progress, streaks and an early-warning monitor.">
+<meta name="description" content="A session-by-session study and job-search dashboard, traced to the book: today's tasks, progress, streaks and an early-warning monitor.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Courier+Prime:wght@400;700&display=swap">
@@ -328,6 +328,36 @@ html.stack1 .bm-grid{grid-template-columns:minmax(0,1fr)} html.stack1 .bm-toc{bo
 footer.credits{max-width:1480px; margin:22px auto 0; font:italic 13.5px/1.4 var(--body); color:var(--ink-2); text-align:center}
 html.stack1 .banner .txt{padding-top:50px} html.stack1 .banner h1{font-size:36.5px}
 @media (prefers-reduced-motion: no-preference){ .bar > i{transition:width .5s ease} .tick{transition:background .15s} }
+/* ---------- v20: session-based plan ---------- */
+.harvest,.grid-head{grid-template-columns:28px repeat(7, minmax(0,1fr))}
+.cell.current{box-shadow:0 0 0 2px var(--parchment), 0 0 0 3.5px var(--rust)}
+.cell.skipped{background:var(--alert-soft); border-color:var(--rust)}
+.tlist{margin:8px 0 4px; border:1px solid var(--rule); background:var(--parchment); border-radius:3px; padding:2px 12px}
+.tlist .tr-ch{font:700 11.5px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--ink-2); padding:8px 0 6px; border-bottom:1px solid var(--rule)}
+.tlist .tr-ch b{color:var(--rust); margin-right:6px}
+.tp{display:grid; grid-template-columns:24px 92px minmax(0,1fr); gap:0 10px; align-items:start; padding:9px 0; border-top:1px dashed var(--rule)}
+.tlist .tr-ch + .tp{border-top:0}
+.tp .id{font:700 13px/1.6 var(--mono); color:var(--rust); overflow-wrap:anywhere}
+.tp label{cursor:pointer; font-size:17px; line-height:1.35}
+.tp label small{display:block; font:700 10.5px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--ink-2); margin-top:2px}
+.tp.on label{color:var(--ink-2); text-decoration:line-through; text-decoration-color:var(--olive)}
+.tp.on label small{text-decoration:none}
+.tag-long{color:var(--ochre)}
+.ribbon.good{border-left-color:var(--olive); background:var(--good-soft)}
+.ribbon .btn{margin-top:8px}
+.notice{border-left:4px solid var(--ochre)}
+.notice ul{margin:8px 0; padding-left:20px; font-size:15.5px}
+.notice .row{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px}
+.bm-row{grid-template-columns:24px 20px 98px minmax(0,1fr) auto}
+.bm-row .tk{display:flex; align-items:center}
+.bm-row .dy button.cur{border-color:var(--rust); color:var(--rust)}
+.bm-row.current .st{color:var(--rust)} .bm-row.current{background:linear-gradient(90deg, var(--warn-soft), transparent 70%)}
+.bm-row.skipped .st{color:var(--alert)}
+.nbnav{display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap}
+html.p4 .bm-detail{max-height:calc(100vh - 150px); overflow-y:auto; padding-right:8px}
+html.p4 .bm-toc{max-height:calc(100vh - 150px); overflow-y:auto}
+.howto{font-size:15px; color:var(--ink-2); margin-top:8px}
+.howto kbd{font:700 12px var(--mono); border:1px solid var(--rule); border-radius:3px; padding:0 4px; background:var(--card)}
 </style>
 </head>
 <body>
@@ -343,50 +373,37 @@ html.stack1 .banner .txt{padding-top:50px} html.stack1 .banner h1{font-size:36.5
 (function(){
 "use strict";
 var D = window.O90_DATA;
-if(!D){ document.getElementById("center").innerHTML = '<div class="card"><h3>Data file missing</h3><p>Upload <b>data.js</b> next to index.html.</p></div>'; return; }
+if(!D || !D.sessions){ document.getElementById("center").innerHTML = '<div class="card"><h3>Data file missing or out of date</h3><p>Upload the new <b>data.js</b> next to index.html.</p></div>'; return; }
 
 /* ---------- dates ---------- */
 function pad(n){return (n<10?"0":"")+n}
 function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
 function parse(s){var p=s.split("-").map(Number); return new Date(p[0],p[1]-1,p[2])}
-var START = parse(D.start), N = D.days.length, WEEKS = D.weeks || Math.ceil(N/7);
-var BOOK = {}; (D.book||[]).forEach(function(b){ BOOK[b.ch]=b; b.idx={}; b.rows.forEach(function(r){ b.idx[r[0]]=r; }); });
-var APPS_PLAN = D.days.reduce(function(a,d){return a+(d.appsTarget||0)},0);
-var CP_ONSITE = Object.keys(D.checkpoints).map(Number).sort(function(a,b){return a-b})[3] || N;
-var TODAY = (function(){ var m=/[?&]today=(\d{4}-\d{2}-\d{2})/.exec(location.search); return m?m[1]:ymd(new Date()); })();
-function idxOf(s){return Math.round((parse(s)-START)/864e5)}
-var todayIdx = idxOf(TODAY);                 // may be <0 (before start) or >=N (after end)
-var todayClamp = Math.max(0, Math.min(N-1, todayIdx));
+function dnum(s){return Math.round(parse(s)/864e5)}
 var MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 var LONGM=["January","February","March","April","May","June","July","August","September","October","November","December"];
-var WDL={Mon:"Monday",Tue:"Tuesday",Wed:"Wednesday",Thu:"Thursday",Fri:"Friday",Sat:"Saturday",Sun:"Sunday"};
+var WDAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 function nice(s){var d=parse(s); return d.getDate()+" "+MONTHS[d.getMonth()]}
-function longDate(day){var d=parse(day.date); return WDL[day.wd]+", "+d.getDate()+" "+LONGM[d.getMonth()]}
-function addDays(s,n){var d=parse(s); d.setDate(d.getDate()+n); return ymd(d)}
+function longDate(s){var d=parse(s); return WDAYS[d.getDay()]+", "+d.getDate()+" "+LONGM[d.getMonth()]}
+function isDate(v){return typeof v==="string" && /^\d{4}-\d\d-\d\d$/.test(v)}
+var TODAY = (function(){ var m=/[?&]today=(\d{4}-\d{2}-\d{2})/.exec(location.search); return m?m[1]:ymd(new Date()); })();
 
 /* ---------- plan structure ---------- */
-function blocksFor(day){
-  if(day.wd==="Sat") return [
-    {k:"recall",name:"Recall",mins:"20 min",text:"Five questions from your drill deck, out loud. Reveal the answer only after you've said yours, then rate yourself."},
-    {k:"build",name:"Build",mins:"100 min",text:day.deep.replace(/^Build · 100m:\s*/,""),done:day.done,refs:day.refs,book:day.book}];
-  if(day.wd==="Sun") return [
-    {k:"mock",name:/^Retro/.test(day.deep)?"Retrospective":"Mock interview",mins:"60 min",text:day.deep.replace(/^(Mock|Retro) · 60m:\s*/,""),done:day.done,book:day.book},
-    {k:"post",name:"LinkedIn post",mins:"30 min",text:"Draft and publish one post. Appendix G of the book has a 90-day calendar of prompts. Plain voice, relative numbers only."},
-    {k:"review",name:"Weekly review",mins:"30 min",text:"Read the Field Report on the right, then: did this week's rows get done? Which topic is weakest? Which funnel stage leaks? Write next week's three priorities in the check-in note."}];
-  return [
-    {k:"recall",name:"Recall",mins:"20 min",text:"Five questions from your drill deck, out loud. Reveal the answer only after you've said yours, then rate yourself."},
-    {k:"deep",name:/^Skim/.test(day.deep)?"Deep work · skim":"Deep work",mins:"70 min",text:day.deep,done:day.done,refs:day.refs,book:day.book},
-    {k:"hunt",name:"Job hunt",mins:"30 min",text:day.hunt,hunt:true}];
+var SS = D.sessions, NS = SS.length;
+var BOOK = {}; D.book.forEach(function(b){ BOOK[b.ch]=b; b.idx={}; b.rows.forEach(function(r){ b.idx[r[0]]=r; }); });
+var TOPIC = {};
+function tkey(c,row){ return c==="cp" ? "cp:"+row : "t:"+c+":"+row; }
+SS.forEach(function(s,i){ s.keys=s.topics.map(function(t){ var k=tkey(s.ch,t[0]); TOPIC[k]={i:i, ch:s.ch, row:t[0], name:t[1]}; return k; }); });
+var TOTAL = Object.keys(TOPIC).length;
+var PHASES=[], seenPh={};
+SS.forEach(function(s,i){ var p=seenPh[s.phase]; if(!p){ p=seenPh[s.phase]={name:s.phase, from:i, to:i}; PHASES.push(p); } p.to=i; });
+var HUNT = D.hunt, HUNT0 = HUNT.length ? dnum(HUNT[0][0]) : 0;
+function huntFor(date){
+  var i=dnum(date)-HUNT0; if(i<0 || !HUNT.length) return null;
+  var h = i<HUNT.length ? HUNT[i] : HUNT[HUNT.length-7+((i-HUNT.length)%7)];
+  return {text:h[1], apps:h[2], msgs:h[3]};
 }
-function primaryKey(day){return day.wd==="Sat"?"build":day.wd==="Sun"?"mock":"deep"}
-
-var ITEMS=[];
-D.days.forEach(function(day){ blocksFor(day).forEach(function(b){ ITEMS.push({key:"d"+day.n+":"+b.k, date:day.date, week:day.week, kind:"block"}); }); });
-Object.keys(D.outputs).forEach(function(w){ var sun=D.days[w*7-1].date; D.outputs[w].forEach(function(t,i){ ITEMS.push({key:"w"+w+":o"+i, date:sun, week:+w, kind:"output"}); }); });
-Object.keys(D.checkpoints).forEach(function(dn){ var day=D.days[dn-1]; D.checkpoints[dn].forEach(function(t,i){ ITEMS.push({key:"cp"+dn+":"+i, date:day.date, week:day.week, kind:"cp"}); }); });
-
-var PHASES=[], seen={};
-D.days.forEach(function(d){ if(!seen[d.phase]){ seen[d.phase]={name:d.phase, from:d.week, to:d.week, startIdx:d.n-1, endIdx:d.n-1}; PHASES.push(seen[d.phase]); } var p=seen[d.phase]; p.to=d.week; p.endIdx=d.n-1; });
+var QBYID={}; D.drill.forEach(function(q){QBYID[q.id]=q});
 
 var QUOTES=[
   ["Festina lente: make haste slowly.","Augustus"],
@@ -405,7 +422,7 @@ var QUOTES=[
   ["Slow and steady wins the race.","Aesop"],
   ["Courage is grace under pressure.","Ernest Hemingway"],
   ["Say it out loud. Interviews are spoken.","Field note"],
-  ["Small ticks, every day. The offer is the sum.","Field note"],
+  ["Small ticks add up. The offer is the sum.","Field note"],
   ["Ship the milestone, not the perfect version.","Field note"],
   ["A referral opens the door an application only knocks on.","Field note"],
   ["Rest is part of the plan, not a break from it.","Field note"],
@@ -420,203 +437,206 @@ var QUOTES=[
 
 /* ---------- state (this browser) ---------- */
 var KEY="offer90.v1", storageOK=true, lastSaved=null;
-function blank(){return {v:1, ticks:{}, log:{}, funnel:{screens:0,technical:0,onsite:0,offers:0}, drill:{}, picks:{}}}
-function load(){
-  try{ var raw=localStorage.getItem(KEY); if(!raw) return blank(); var s=JSON.parse(raw); return normalise(s); }
-  catch(e){ storageOK=false; return blank(); }
-}
+function blank(){return {v:1, ticks:{}, log:{}, funnel:{screens:0,technical:0,onsite:0,offers:0}, drill:{}, picks:{}, v2:null}}
 function normalise(s){
   var b=blank(); if(!s||typeof s!=="object") return b;
   ["ticks","log","drill","picks"].forEach(function(k){ if(s[k]&&typeof s[k]==="object") b[k]=s[k]; });
   if(s.funnel&&typeof s.funnel==="object") ["screens","technical","onsite","offers"].forEach(function(k){ b.funnel[k]=Math.max(0, +s.funnel[k]||0); });
+  if(s.v2&&typeof s.v2==="object") b.v2=s.v2;
   return b;
 }
-var S=load();
+/* One-time move from the old day-based ticks ("Day 12 Deep work done") to book topics.
+   Old ticks are kept as they were; nothing is deleted. */
+function upgrade(s){
+  if(s.v2) return false;
+  (D.preset.keys||[]).forEach(function(k){ if(TOPIC[k] && !s.ticks[k]) s.ticks[k]=D.preset.date; });
+  var moved=[];
+  Object.keys(s.ticks).forEach(function(k){
+    var m=/^d(\d+):(deep|build|mock)$/.exec(k); if(!m) return;
+    var L=D.legacy[m[1]]; if(!L || L.k!==m[2]) return;
+    L.rows.forEach(function(r){ var tk=tkey(r[0],r[1]); if(TOPIC[tk] && !s.ticks[tk]){ s.ticks[tk]="moved"; moved.push(tk); } });
+  });
+  s.v2={at:TODAY, moved:moved, review:moved.length>0};
+  return true;
+}
+function load(){
+  try{ var raw=localStorage.getItem(KEY); var s=normalise(raw?JSON.parse(raw):null); if(upgrade(s)){ S=s; save(); } return s; }
+  catch(e){ storageOK=false; var b=blank(); upgrade(b); return b; }
+}
 function save(){
   try{ localStorage.setItem(KEY, JSON.stringify(S)); storageOK=true; lastSaved=new Date(); }
   catch(e){ storageOK=false; }
 }
+var S=null; S=load();
 window.addEventListener("storage", function(e){
   if(e.key===KEY){ S=load(); render(); }
-  else if(e.key==="offer90.nav" && e.newValue){        /* a day clicked in the #left/#right embed opens it in #today */
-    try{ var nv=JSON.parse(e.newValue); if(nv.i>=0 && nv.i<N && nv.i!==sel){ sel=nv.i; bmCh=null; render(); } }catch(x){}
+  else if(e.key==="offer90.nav" && e.newValue){
+    try{ var nv=JSON.parse(e.newValue); if(nv.i>=0 && nv.i<NS && nv.i!==sel){ sel=nv.i; bmCh=null; render(); } }catch(x){}
   }
   else if(e.key==="offer90.theme"){ theme=e.newValue||"auto"; applyTheme(theme); render(); }
 });
-
 var THEMEKEY="offer90.theme";
 function applyTheme(t){ if(t==="light"||t==="dark") document.documentElement.setAttribute("data-theme",t); else document.documentElement.removeAttribute("data-theme"); }
 var theme=(function(){try{return localStorage.getItem(THEMEKEY)||"auto"}catch(e){return "auto"}})(); applyTheme(theme);
 
-/* ---------- derived numbers ---------- */
+/* ---------- progress ---------- */
 function ticked(k){return !!S.ticks[k]}
-function dayBlocks(day){return blocksFor(day).map(function(b){return "d"+day.n+":"+b.k})}
-function dayStatus(i){
-  var day=D.days[i], keys=dayBlocks(day), n=keys.filter(ticked).length;
-  if(i>todayIdx) return n===keys.length?"done":n>0?"partial":"future";
-  if(n===keys.length) return "done";
-  if(n>0) return "partial";
-  return i===todayIdx?"open":"missed";
+function sCount(i){return SS[i].keys.filter(ticked).length}
+function sDone(i){return sCount(i)===SS[i].keys.length}
+/* The current session: the first unfinished one at or after the last session you touched,
+   so skipping ahead never drags you back to something you chose to leave. */
+function current(){
+  var last=-1, i; for(i=0;i<NS;i++) if(sCount(i)>0) last=i;
+  for(i=Math.max(0,last);i<NS;i++) if(!sDone(i)) return i;
+  for(i=0;i<NS;i++) if(!sDone(i)) return i;
+  return NS-1;
+}
+var CUR=current();
+function sStatus(i){
+  if(sDone(i)) return "done";
+  if(i===CUR) return "current";
+  var n=sCount(i);
+  if(i<CUR) return n?"partial":"skipped";
+  return n?"partial":"future";
+}
+function studyDates(){ var m={}; Object.keys(S.ticks).forEach(function(k){ var v=S.ticks[k]; if(isDate(v)) m[v]=1; }); return Object.keys(m).sort(); }
+function openChapters(){
+  var o={}; Object.keys(S.ticks).forEach(function(k){ var t=TOPIC[k]; if(t) o[t.ch]=1; });
+  for(var i=0;i<=CUR;i++) o[SS[i].ch]=1;
+  return o;
 }
 function stats(){
-  var total=ITEMS.length, done=0, due=0, dueDone=0, overdue=[];
-  var curWeek = D.days[todayClamp].week, wkTot=0, wkDone=0;
-  ITEMS.forEach(function(it){
-    var t=ticked(it.key); if(t) done++;
-    if(idxOf(it.date) < todayIdx){ due++; if(t) dueDone++; else overdue.push(it); }
-    if(it.week===curWeek){ wkTot++; if(t) wkDone++; }
-  });
-  // streak: days whose main block is ticked
-  function kept(i){ var d=D.days[i]; return ticked("d"+d.n+":"+primaryKey(d)); }
-  var cur=0, best=0, run=0, last=Math.min(N-1, todayIdx);
-  for(var i=0;i<=last;i++){ if(kept(i)){run++; best=Math.max(best,run)} else run=0; }
-  if(last>=0){ var j=last; if(!kept(j)) j--; while(j>=0 && kept(j)){cur++; j--;} }
-  var missedRun=0; for(var k=Math.min(N-1,todayIdx-1); k>=0; k--){ if(dayStatus(k)==="missed") missedRun++; else break; }
-  var missedTotal=0; for(var m=0;m<Math.min(N,todayIdx);m++){ if(dayStatus(m)==="missed") missedTotal++; }
-  // funnel
-  var apps=0, msgs=0, appsDue=0, msgsDue=0;
+  var done=Object.keys(TOPIC).filter(ticked).length;
+  var dates=studyDates(), set={}; dates.forEach(function(d){set[dnum(d)]=1});
+  var t=dnum(TODAY), streak=0, j=set[t]?t:t-1; while(set[j]){streak++; j--;}
+  var best=0, run=0, prev=null; dates.forEach(function(d){ var n=dnum(d); run = (prev!==null && n===prev+1) ? run+1 : 1; best=Math.max(best,run); prev=n; });
+  var sessDone=0; for(var i=0;i<NS;i++) if(sDone(i)) sessDone++;
+  var apps=0, msgs=0, appsDue=0, msgsDue=0, appsPlan=0;
   Object.keys(S.log).forEach(function(d){ apps+= +S.log[d].apps||0; msgs+= +S.log[d].msgs||0; });
-  D.days.forEach(function(d,i){ if(i<todayIdx){ appsDue+=d.appsTarget; msgsDue+=d.msgsTarget; } });
-  return {total:total, done:done, pct:total?done/total:0, due:due, dueDone:dueDone, pace:due?dueDone/due:null, overdue:overdue,
-          wkTot:wkTot, wkDone:wkDone, wkPct:wkTot?wkDone/wkTot:0, streak:cur, best:best, missedRun:missedRun, missedTotal:missedTotal,
-          apps:apps, msgs:msgs, appsDue:appsDue, msgsDue:msgsDue, curWeek:curWeek};
+  HUNT.forEach(function(h){ appsPlan+=h[2]; if(h[0]<TODAY){ appsDue+=h[2]; msgsDue+=h[3]; } });
+  return {done:done, pct:TOTAL?done/TOTAL:0, streak:streak, best:best, sessDone:sessDone, last:dates[dates.length-1]||null, studyDays:dates.length,
+          apps:apps, msgs:msgs, appsDue:appsDue, msgsDue:msgsDue, appsPlan:appsPlan};
 }
+function chProgress(c){ var b=BOOK[c]; if(!b) return null; var rows=b.rows.filter(function(r){return r[2].length}), d=rows.filter(function(r){return ticked(tkey(c,r[0]))}).length; return {d:d, n:rows.length}; }
 function topicStats(){
-  var curWeek=D.days[todayClamp].week, map={};
+  var open=openChapters(), map={};
   D.drill.forEach(function(q){
-    if(q.unlock>curWeek && todayIdx>=0) return;
-    if(todayIdx<0 && q.unlock>1) return;
-    var t=map[q.topic]||(map[q.topic]={topic:q.topic, n:0, rated:0, sum:0, last:null, unlock:q.unlock});
-    t.n++; t.unlock=Math.min(t.unlock,q.unlock);
+    if(!open[q.ch]) return;
+    var t=map[q.topic]||(map[q.topic]={topic:q.topic, n:0, rated:0, sum:0, last:null, ch:+q.ch});
+    t.n++;
     var r=S.drill[q.id]; if(r&&r.c){ t.rated++; t.sum+=r.c; if(!t.last||r.t>t.last) t.last=r.t; }
   });
-  return Object.keys(map).map(function(k){var t=map[k]; t.avg=t.rated?t.sum/t.rated:null; return t;}).sort(function(a,b){return a.unlock-b.unlock||a.topic.localeCompare(b.topic)});
+  return Object.keys(map).map(function(k){var t=map[k]; t.avg=t.rated?t.sum/t.rated:null; return t;}).sort(function(a,b){return a.topic.localeCompare(b.topic)});
 }
 
-/* ---------- drill picks (spaced repetition) ---------- */
+/* ---------- recall picks (spaced repetition) ---------- */
 var INTERVAL={1:1,2:2,3:4,4:8,5:16};
-function picksFor(day){
-  var di=day.n-1;
-  if(S.picks[day.date]) return S.picks[day.date];
-  if(di>todayIdx) return null;
-  var pool=D.drill.filter(function(q){return q.unlock<=day.week});
-  var takenToday={}; Object.keys(S.picks).forEach(function(d){ if(d!==day.date && d>=addDays(day.date,-1) && d<=day.date) (S.picks[d]||[]).forEach(function(id){takenToday[id]=1}); });
-  function dueKey(q){ var r=S.drill[q.id]; if(!r||!r.c) return -1e9+(q.pri==="P1"?0:1); return idxOf(r.t)+INTERVAL[r.c]+(q.pri==="P1"?0:0.5); }
-  pool.sort(function(a,b){ var x=(takenToday[a.id]?1e6:0)+dueKey(a), y=(takenToday[b.id]?1e6:0)+dueKey(b); return x-y || (a.id<b.id?-1:1); });
-  var ids=pool.slice(0,5).map(function(q){return q.id});
-  S.picks[day.date]=ids; save();
-  return ids;
+function dueKey(q){ var r=S.drill[q.id]; if(!r||!r.c) return -1e9+(q.pri==="P1"?0:1); return dnum(r.t)+INTERVAL[r.c]+(q.pri==="P1"?0:0.5); }
+function pickSet(key, pool, n){
+  var p=S.picks[key]; if(p && p.ids) return p;
+  pool=pool.slice().sort(function(a,b){ return dueKey(a)-dueKey(b) || (a.id<b.id?-1:1); });
+  p={ids:pool.slice(0,n).map(function(q){return q.id}), at:TODAY}; S.picks[key]=p; save(); return p;
 }
-var QBYID={}; D.drill.forEach(function(q){QBYID[q.id]=q});
+function warmupPicks(i){
+  if(i>CUR) return null;
+  var open=openChapters(), pool=D.drill.filter(function(q){return open[q.ch]});
+  return pool.length ? pickSet("s"+SS[i].n, pool, 5) : null;
+}
+function wrapPicks(c){ return pickSet("w"+c, D.drill.filter(function(q){return q.ch===c}), 6); }
 
 /* ---------- view state ---------- */
-var sel = todayClamp, revealed={}, quoteShift=0, backupMsg="", confirmRestore=null;
-/* The view comes from ?view=part2 (survives Notion embeds) or, as a fallback, from #part2 */
+var sel=CUR, bmCh=null, revealed={}, quoteShift=0, backupMsg="", confirmRestore=null, nbDate=TODAY, justDone=null;
 function mode(){
   var q=/[?&]view=([a-z0-9]+)/i.exec(location.search), h=(q?q[1]:(location.hash||"").replace("#","")).toLowerCase();
   if(/^(left|right|today|part[1-6])$/.test(h)) return h;
-  /* forgiving: "view=part 4", "view=Part-4", "?v=18view=part4", "#part4" */
   var loose=/part\W*([1-6])/i.exec(decodeURIComponent(location.search+" "+location.hash));
   if(loose) return "part"+loose[1];
   var side=/view\W*(left|right|today)/i.exec(location.search); return side?side[1].toLowerCase():"full";
 }
-function part(){ var m=/^part([1-6])$/.exec(mode()); return m?+m[1]:0; }   /* #part1..#part3: full 3-column layout, split into rows for Notion */
+function part(){ var m=/^part([1-6])$/.exec(mode()); return m?+m[1]:0; }
 function broadcastSel(){ try{ localStorage.setItem("offer90.nav", JSON.stringify({i:sel, t:Date.now()})); }catch(x){} }
-/* Which row each card belongs to (see SETUP.md):
-   left   1: date, progress        2: streak & harvest           3: quote, the road
-   centre 1: banner → first block  2: other blocks + outputs      3: checkpoints, check-in
-   right  1: field report          2: funnel, topic strength      3: quote, backup, vase */
 function applyPart(p){
   function show(kids, partOf){ for(var i=0,n=0;i<kids.length;i++){ var k=kids[i], dp=k.getAttribute("data-p"); k.style.display = ((dp? +dp : partOf(k,n++))===p) ? "" : "none"; } }
   show(document.getElementById("left").children,  function(k,i){ return k.classList.contains("np")?5 : i<2?1 : i<3?2 : 3; });
   show(document.getElementById("right").children, function(k,i){ return k.classList.contains("np")?5 : i<1?1 : i<2?2 : 3; });
   var cen=document.getElementById("center"), kids=cen.children, firstBlock=-1;
   for(var j=0;j<kids.length;j++){ if(kids[j].classList.contains("block")){ firstBlock=j; break; } }
-  show(kids, function(k,i){ if(k.classList.contains("np")) return 5; if(i<=firstBlock) return 1; if(k.classList.contains("block")||k.classList.contains("outputs")) return 2; return 3; });
-  if(p===2||p===3){ var day=D.days[sel];
-    cen.insertAdjacentHTML("afterbegin", '<div class="cont"><span class="eyebrow">Day '+day.n+' · '+esc(longDate(day))+' · continued</span></div>'); }
+  show(kids, function(k,i){ if(k.classList.contains("np")) return 5; if(i<=firstBlock) return 1; if(k.classList.contains("block")) return 2; return 3; });
+  if(p===2||p===3) cen.insertAdjacentHTML("afterbegin", '<div class="cont"><span class="eyebrow">Session '+SS[sel].n+' · '+esc(SS[sel].focus)+' · continued</span></div>');
 }
 
-
-/* ---------- key ideas: bold lines from the current chapter's own "Mental models" section ---------- */
-function keyChapter(day){
-  if(day.ch && D.keys[day.ch]) return day.ch;
-  for(var i=day.n-1;i>=0;i--){ var d=D.days[i]; if(d.week!==day.week) break; if(d.ch && D.keys[d.ch]) return d.ch; }
-  for(var j=day.n-1;j<N;j++){ var e=D.days[j]; if(e.week!==day.week) break; if(e.ch && D.keys[e.ch]) return e.ch; }
-  return null;
+/* ---------- labels ---------- */
+function rowLabel(id){ return /^3\.\d+/.test(id) ? "§"+id : id==="recall" ? "Recall" : id; }
+var KIND={read:"Study", skim:"Skim", wrap:"Chapter wrap", build:"Build", mock:"Mock interview", practice:"Practice", checkpoint:"Checkpoint"};
+function partLabel(s){ return s.part && s.part[1]>1 ? " · part "+s.part[0]+" of "+s.part[1] : ""; }
+function sessShort(s){
+  var ids=s.topics.map(function(t){return rowLabel(t[0])});
+  return s.label+" "+(ids.length>2 ? ids[0]+" … "+ids[ids.length-1] : ids.join(", "));
 }
-function keyIdeasCard(day){
-  var c=keyChapter(day), k=c&&D.keys[c]; if(!k) return "";
+function minutes(s){ var m=s.kind==="skim"?10:s.kind==="read"?20:s.kind==="checkpoint"?5:25; return s.kind==="build"?"~100 min":s.kind==="mock"?"~60 min":"~"+Math.max(10,Math.round(s.weight*m/5)*5)+" min"; }
+
+/* ---------- key ideas ---------- */
+function keyIdeasCard(s){
+  var c=null; for(var i=SS.indexOf(s); i>=0; i--){ if(D.keys[SS[i].ch]){ c=SS[i].ch; break; } }
+  var k=c&&D.keys[c]; if(!k) return "";
   var b=BOOK[c];
   return '<section class="card keys"><h3>Key ideas · '+esc(b?b.label:"")+'</h3><div class="eyebrow">'+esc(b?b.title:"")+' · from '+esc(k.from)+'</div><ul>'+
-    k.items.map(function(t){return '<li>'+esc(t)+'</li>'}).join("")+'</ul><p class="note">Say these out loud until they come without notes. Every topic you study is listed under its chapter in the Book map.</p></section>';
+    k.items.map(function(t){return '<li>'+esc(t)+'</li>'}).join("")+'</ul><p class="note">Say these out loud until they come without notes.</p></section>';
 }
 
-/* ---------- book trace + book map ---------- */
-function rowLabel(id){ return /^3\.\d+$/.test(id) ? "§"+id : id; }
-function traceHTML(book){
-  if(!book || !book.length) return "";
-  var h="", cur=null;
-  book.forEach(function(p){
-    var b=BOOK[p[0]]; if(!b) return;
-    if(cur!==p[0]){ if(cur!==null) h+='</ul></div>'; cur=p[0]; h+='<div class="trace"><div class="tr-ch"><b>'+esc(b.label)+'</b>'+esc(b.title)+'</div><ul>'; }
-    var r=b.idx[p[1]]; h+='<li><span>'+esc(rowLabel(p[1]))+'</span>'+esc(r?r[1]:p[1])+'</li>';
-  });
-  return h+(cur!==null?'</ul></div>':'');
-}
-var bmCh=null;
-function dayChapter(day){
-  if(day.ch && BOOK[day.ch]) return day.ch;
-  if(day.book && day.book.length && BOOK[day.book[0][0]]) return day.book[0][0];
-  for(var i=day.n-2;i>=0;i--){ var d=D.days[i]; if(d.ch && BOOK[d.ch]) return d.ch; }
-  return D.book[0].ch;
-}
-function rowState(r){
-  var ds=r[2]; if(!ds.length) return "none";
-  if(ds.some(function(n){ var d=D.days[n-1]; return ticked("d"+n+":"+primaryKey(d)); })) return "done";
-  if(ds.indexOf(todayIdx+1)>=0) return "today";
-  if(ds.every(function(n){return n-1<todayIdx})) return "missed";
+/* ---------- book map ---------- */
+function rowState(c, r){
+  var ss=r[2]; if(!ss.length) return "none";
+  if(ticked(tkey(c,r[0]))) return "done";
+  if(ss.indexOf(CUR+1)>=0) return "current";
+  if(ss.every(function(n){return n-1<CUR})) return "skipped";
   return "future";
 }
-var ST_GLYPH={done:"✓", today:"●", missed:"!", future:"○", none:"–"};
+var ST_GLYPH={done:"✓", current:"●", skipped:"!", future:"○", none:"–"};
 function chRecall(c){
   var qs=D.drill.filter(function(q){return q.ch===c}), rated=qs.filter(function(q){var r=S.drill[q.id]; return r && r.c;});
   var sum=rated.reduce(function(a,q){return a+S.drill[q.id].c},0);
   var weak=rated.slice().sort(function(a,b){return S.drill[a.id].c-S.drill[b.id].c || (S.drill[a.id].t<S.drill[b.id].t?-1:1)}).filter(function(q){return S.drill[q.id].c<=3}).slice(0,3);
   return {n:qs.length, rated:rated.length, avg:rated.length?sum/rated.length:null, weak:weak};
 }
-function dayChip(n){ var d=D.days[n-1]; return '<button data-act="goto" data-i="'+(n-1)+'" title="Open Day '+n+'">Day '+n+' · '+esc(d.wd+" "+nice(d.date))+'</button>'; }
+function sessChip(n){ var i=n-1; return '<button data-act="goto" data-i="'+i+'" class="'+(i===CUR?"cur":"")+'" title="Open session '+n+'">Session '+n+'</button>'; }
+function doneNote(k){ var v=S.ticks[k]; return isDate(v)?"done "+nice(v):v==="moved"?"from your old ticks":v?"done":""; }
+function curChapter(){ for(var i=sel;i>=0;i--) if(BOOK[SS[i].ch]) return SS[i].ch; return D.book[0].ch; }
 function renderBookMap(){
-  var cur=bmCh && BOOK[bmCh] ? bmCh : dayChapter(D.days[sel]), todayCh=todayIdx>=0&&todayIdx<N ? dayChapter(D.days[todayIdx]) : null;
+  var cur=bmCh && BOOK[bmCh] ? bmCh : curChapter(), nowCh=BOOK[SS[CUR].ch]?SS[CUR].ch:null;
   var toc="";
   D.book.forEach(function(b){
-    var sched=b.rows.filter(function(r){return r[2].length}), dn=sched.filter(function(r){return rowState(r)==="done"}).length, rc=chRecall(b.ch);
-    toc+='<button data-act="bmch" data-c="'+esc(b.ch)+'" aria-current="'+(b.ch===cur)+'"'+(b.ch===todayCh?' class="now"':'')+'><span class="lb">'+esc(b.label.replace("Appendix","App."))+'</span><span class="tt">'+esc(b.title)+'</span>'+
-      '<span class="ct tnum">'+dn+'/'+sched.length+(rc.avg!==null?' · '+rc.avg.toFixed(1)+'★':'')+'</span>'+bar(sched.length?dn/sched.length:0)+'</button>';
+    var p=chProgress(b.ch), rc=chRecall(b.ch);
+    toc+='<button data-act="bmch" data-c="'+esc(b.ch)+'" aria-current="'+(b.ch===cur)+'"'+(b.ch===nowCh?' class="now"':'')+'><span class="lb">'+esc(b.label.replace("Appendix","App."))+'</span><span class="tt">'+esc(b.title)+'</span>'+
+      '<span class="ct tnum">'+p.d+'/'+p.n+(rc.avg!==null?' · '+rc.avg.toFixed(1)+'★':'')+'</span>'+bar(p.n?p.d/p.n:0)+'</button>';
   });
-  var b=BOOK[cur], rows="", groupRows=[];
-  /* consecutive problems / questions studied on the same day collapse into one line */
+  var b=BOOK[cur], rows="", groups=[];
   b.rows.forEach(function(r){
-    var last=groupRows[groupRows.length-1], kind=/^(P\d|Q\d)/.test(r[0]);
-    if(kind && last && last.kind && last.days===r[2].join(",") && last.items[0][0][0]===r[0][0]) last.items.push(r);
-    else groupRows.push({kind:kind, days:r[2].join(","), items:[r]});
+    var last=groups[groups.length-1], kind=/^(P\d|Q\d)/.test(r[0]);
+    if(kind && last && last.kind && last.ss===r[2].join(",") && last.items[0][0][0]===r[0][0]) last.items.push(r);
+    else groups.push({kind:kind, ss:r[2].join(","), items:[r]});
   });
-  groupRows.forEach(function(g){
-    var r0=g.items[0], st=rowState(r0), id=g.items.length>1 ? r0[0]+"–"+g.items[g.items.length-1][0] : rowLabel(r0[0]);
-    var nm = g.items.length>1 ? esc(g.items.length+(r0[0][0]==="P"?" problems":" questions"))+'<small>'+g.items.map(function(r){return esc(r[0]+" "+r[1])}).join(" · ")+'</small>' : esc(r0[1]);
-    rows+='<div class="bm-row '+st+'"><span class="st" aria-label="'+st+'">'+ST_GLYPH[st]+'</span><span class="id">'+esc(id)+'</span><span class="nm">'+nm+'</span><span class="dy">'+
-      (r0[2].length ? r0[2].map(dayChip).join("") : '<em>not in the plan</em>')+'</span></div>';
+  groups.forEach(function(g){
+    var r0=g.items[0], keys=g.items.map(function(r){return tkey(cur,r[0])}), inPlan=r0[2].length>0;
+    var nDone=keys.filter(ticked).length, st = g.items.length>1 ? (nDone===keys.length?"done":rowState(cur,r0)) : rowState(cur,r0);
+    var id=g.items.length>1 ? r0[0]+"–"+g.items[g.items.length-1][0] : rowLabel(r0[0]);
+    var nm = g.items.length>1 ? esc(g.items.length+(r0[0][0]==="P"?" problems":" questions"))+' <span class="muted tnum">('+nDone+' done)</span><small>'+g.items.map(function(r){return esc(r[0]+" "+r[1])}).join(" · ")+'</small>'
+             : esc(r0[1])+(ticked(keys[0])?'<small>'+esc(doneNote(keys[0]))+'</small>':'');
+    var tk = inPlan ? '<input type="checkbox" class="tick sm" data-act="tickmany" data-ks="'+esc(keys.join("|"))+'" '+(nDone===keys.length?"checked":"")+' aria-label="Mark '+esc(id)+' done">' : '';
+    rows+='<div class="bm-row '+st+'"><span class="tk">'+tk+'</span><span class="st" aria-label="'+st+'">'+ST_GLYPH[st]+'</span><span class="id">'+esc(id)+'</span><span class="nm">'+nm+'</span><span class="dy">'+
+      (inPlan ? r0[2].map(sessChip).join("") : '<em>not in the plan</em>')+'</span></div>';
   });
   var rc=chRecall(cur), rec;
   if(!rc.n) rec='<div class="bm-recall"><span class="eyebrow">Recall score</span><div class="small muted">This chapter has no questions in your recall deck.</div></div>';
   else rec='<div class="bm-recall"><div class="top"><span class="eyebrow">Recall score · '+esc(b.label)+' questions</span><span class="small muted tnum">'+rc.rated+' of '+rc.n+' rated</span></div>'+
     '<b class="big tnum">'+(rc.avg===null?"not rated yet":rc.avg.toFixed(1)+" / 5")+'</b>'+bar(rc.avg===null?0:rc.avg/5, rc.avg!==null&&rc.avg<3?"rust":rc.avg!==null&&rc.avg<4?"ochre":"")+
     (rc.weak.length?'<div class="eyebrow" style="margin-top:6px">Weakest</div><ol>'+rc.weak.map(function(q){return '<li><span>'+esc(q.id)+' · '+S.drill[q.id].c+'/5</span>'+esc(q.q)+'</li>'}).join("")+'</ol>':
-      (rc.rated?'<div class="small muted">Nothing below 4 out of 5. Well kept.</div>':'<div class="small muted">Ratings appear here as these questions come up in your daily recall.</div>'))+'</div>';
-  return '<section class="card bm"><div class="bm-head"><div><h3>Book map</h3><div class="eyebrow">The 10x Fintech Playbook · every topic by chapter and section, with the day you study it</div></div>'+
-    '<div class="bm-legend"><span>✓ done</span><span>● today</span><span>○ planned</span><span>! missed</span></div></div>'+
+      (rc.rated?'<div class="small muted">Nothing below 4 out of 5. Well kept.</div>':'<div class="small muted">Ratings appear here as these questions come up in your recall and in the chapter wrap.</div>'))+'</div>';
+  var p=chProgress(cur);
+  return '<section class="card bm"><div class="bm-head"><div><h3>Book map</h3><div class="eyebrow">The 10x Fintech Playbook · every topic by chapter and section, with the session it belongs to</div></div>'+
+    '<div class="bm-legend"><span>✓ done</span><span>● current session</span><span>○ later</span><span>! skipped</span></div></div>'+
     '<div class="bm-grid"><nav class="bm-toc" aria-label="Chapters">'+toc+'</nav><div class="bm-detail"><h4>'+esc(b.label)+' — '+esc(b.title)+'</h4>'+
-    '<div class="sub">'+b.rows.filter(function(r){return r[2].length}).length+' topics in the plan · click a day to open it</div>'+rows+rec+'</div></div></section>';
+    '<div class="sub">'+p.d+' of '+p.n+' topics done'+(b.file?' · book/'+esc(b.file):'')+' · tick a box to mark a topic done, click a session to open it</div>'+rows+rec+'</div></div></section>';
 }
 
 /* ---------- helpers ---------- */
@@ -624,101 +644,89 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){retur
 function pct(x){return Math.round(x*100)}
 function bar(p,cls){p=Math.max(0,Math.min(1,p||0)); return '<div class="bar '+(cls||"")+'"><i style="width:'+(p*100).toFixed(1)+'%"></i></div>'}
 var LEAF='<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M6 28C6 14 16 6 29 5c0 14-8 23-21 23z" fill="var(--olive)"/><path d="M8 26C14 19 19 14 26 9" stroke="var(--card)" stroke-width="1.6" fill="none"/></svg>';
-
 function ring(p){
   var r=48, c=2*Math.PI*r, off=c*(1-Math.max(0,Math.min(1,p)));
   return '<svg class="ring" viewBox="0 0 118 118" role="img" aria-label="Overall progress '+pct(p)+' per cent">'+
     '<circle cx="59" cy="59" r="'+r+'" fill="none" stroke="var(--parchment-2)" stroke-width="10"/>'+
     '<circle cx="59" cy="59" r="'+r+'" fill="none" stroke="var(--olive)" stroke-width="10" stroke-linecap="round" stroke-dasharray="'+c.toFixed(2)+'" stroke-dashoffset="'+off.toFixed(2)+'" transform="rotate(-90 59 59)"/>'+
     '<circle cx="59" cy="59" r="36" fill="none" stroke="var(--rule)" stroke-width="1" stroke-dasharray="2 3"/>'+
-    '<text class="num" x="59" y="64" text-anchor="middle">'+pct(p)+'%</text><text class="lbl" x="59" y="80" text-anchor="middle">OVERALL</text></svg>';
+    '<text class="num" x="59" y="64" text-anchor="middle">'+pct(p)+'%</text><text class="lbl" x="59" y="80" text-anchor="middle">OF THE BOOK</text></svg>';
 }
 
-/* ---------- hiccups ---------- */
+/* ---------- field report ---------- */
 function hiccups(st){
   var out=[];
-  if(todayIdx<0){ out.push({sev:"info", t:"The plan starts Monday 23 November", d:"Nothing to flag yet. Use the time before then to set up GitHub and import the Notion page."}); return out; }
-  if(st.pace!==null && st.due>=5){
-    var pp=pct(st.pace);
-    if(st.pace<0.70) out.push({sev:"alert", t:"Behind pace: "+pp+"% of due work done", d:st.overdue.length+" items overdue. Cut scope: do Recall and Deep work today, and move job-hunt catch-up to Sunday.", jump:firstOverdueDay(st)});
-    else if(st.pace<0.85) out.push({sev:"warn", t:"Slipping: "+pp+"% of due work done", d:st.overdue.length+" items overdue. Clear the oldest one before starting today's blocks.", jump:firstOverdueDay(st)});
+  if(st.last){
+    var gap=dnum(TODAY)-dnum(st.last);
+    if(gap>=7) out.push({sev:"alert", t:gap+" days since your last session", d:"Restart small: open Session "+(CUR+1)+" and tick just its first topic today.", jump:CUR});
+    else if(gap>=3) out.push({sev:"warn", t:gap+" days since your last session", d:"Pick up where you left off: Session "+(CUR+1)+", one topic is enough to restart.", jump:CUR});
   }
-  if(st.missedRun>=2) out.push({sev:"alert", t:st.missedRun+" days missed in a row", d:"Restart small: one Recall block today. Don't try to make up everything at once.", jump:todayClamp});
-  else if(st.missedRun===1) out.push({sev:"warn", t:"Yesterday was missed", d:"Keep the chain: tick today's main block, even a short version."});
-  var tops=topicStats(), weak=tops.filter(function(t){return t.rated>=3 && t.avg<3}), stale=tops.filter(function(t){
-    var unlockedFor = todayIdx - (t.unlock-1)*7; return unlockedFor>=7 && (!t.last || idxOf(TODAY)-idxOf(t.last)>=7); });
-  if(weak.length) out.push({sev:"warn", t:"Weak topics: "+weak.map(function(t){return t.topic}).join(", "), d:"Average confidence below 3 out of 5. These come back first in your daily recall; re-read their Focus Overview."});
-  if(stale.length) out.push({sev:"info", t:"Not practised for 7+ days: "+stale.slice(0,4).map(function(t){return t.topic}).join(", ")+(stale.length>4?" and "+(stale.length-4)+" more":""), d:"Rate a few questions from these in today's recall."});
-  if(st.appsDue>=5 && st.apps<0.7*st.appsDue) out.push({sev:"warn", t:"Applications behind: "+st.apps+" of "+st.appsDue+" due", d:"Referral first. Log each one with the counter in today's Job hunt block."});
-  if(st.msgsDue>=10 && st.msgs<0.7*st.msgsDue) out.push({sev:"warn", t:"Referral messages behind: "+st.msgs+" of "+st.msgsDue+" due", d:"Referrals convert several times better than cold applications. Send today's five first."});
+  if(S.v2 && S.v2.review) out.push({sev:"info", t:S.v2.moved.length+" topics brought over from your old ticks", d:"Check them in the box at the top of the session, or untick anything you haven't really read in the Book map."});
+  var skipped=[]; for(var i=0;i<CUR;i++) if(sStatus(i)==="skipped"||sStatus(i)==="partial") skipped.push(i);
+  if(skipped.length){
+    var chs={}; skipped.forEach(function(i){ var l=SS[i].label; chs[l]=(chs[l]||0)+1; });
+    out.push({sev:"info", t:skipped.length+" earlier session"+(skipped.length>1?"s":"")+" not finished", d:Object.keys(chs).map(function(l){return l+" ("+chs[l]+")"}).join(", ")+". Go back any time; your current session stays where it is.", jump:skipped[0]});
+  }
+  var tops=topicStats(), weak=tops.filter(function(t){return t.rated>=3 && t.avg<3}), stale=tops.filter(function(t){ return t.last && dnum(TODAY)-dnum(t.last)>=10; });
+  if(weak.length) out.push({sev:"warn", t:"Weak topics: "+weak.map(function(t){return t.topic}).join(", "), d:"Average confidence below 3 out of 5. These come back first in your warm-up recall."});
+  if(stale.length) out.push({sev:"info", t:"Not practised for 10+ days: "+stale.slice(0,4).map(function(t){return t.topic}).join(", ")+(stale.length>4?" and "+(stale.length-4)+" more":""), d:"They'll show up in your warm-up recall."});
+  if(st.appsDue>=5 && st.apps<0.7*st.appsDue) out.push({sev:"warn", t:"Applications behind: "+st.apps+" of "+st.appsDue+" due", d:"Referral first. Log each one in the Job hunt box."});
+  if(st.msgsDue>=10 && st.msgs<0.7*st.msgsDue) out.push({sev:"warn", t:"Referral messages behind: "+st.msgs+" of "+st.msgsDue+" due", d:"Referrals convert several times better than cold applications."});
   var f=S.funnel;
-  if(st.apps>=30 && f.screens*15<st.apps) out.push({sev:"alert", t:"Screens not converting: "+f.screens+" from "+st.apps+" applications", d:"Below 1 in 15 after 30 applications points to targeting or the resume. Re-check title families and the resume's top third (Ch 43 §3.7)."});
-  if(f.technical>=4 && f.onsite===0) out.push({sev:"warn", t:"Technical rounds not converting", d:f.technical+" technical rounds, no onsite yet. Add two timed SQL and case sessions a week."});
-  if(f.onsite>=3 && f.offers===0) out.push({sev:"info", t:"Onsites without an offer yet", d:"Log every question asked in the Notion Mock Log and drill behavioural and case rounds (Ch 34, 37)."});
+  if(st.apps>=30 && f.screens*15<st.apps) out.push({sev:"alert", t:"Screens not converting: "+f.screens+" from "+st.apps+" applications", d:"Below 1 in 15 after 30 applications points to targeting or the resume (Ch 43 §3.7)."});
+  if(f.technical>=4 && f.onsite===0) out.push({sev:"warn", t:"Technical rounds not converting", d:f.technical+" technical rounds, no onsite yet. Add timed SQL and case practice."});
+  if(f.onsite>=3 && f.offers===0) out.push({sev:"info", t:"Onsites without an offer yet", d:"Log every question asked and drill behavioural and case rounds (Ch 34, 37)."});
   var en=Object.keys(S.log).filter(function(d){return d<=TODAY && S.log[d].energy}).sort().slice(-3).map(function(d){return S.log[d].energy});
   var todayLog=S.log[TODAY]||{};
-  if(en.length===3 && (en[0]+en[1]+en[2])/3<=2) out.push({sev:"alert", t:"Energy low for three check-ins", d:"Burnout is the main way this plan fails. Take a light day: Recall only, and an early night."});
-  else if(todayLog.energy && todayLog.energy<=2) out.push({sev:"warn", t:"Low energy today", d:"Do the main block at half length and stop there."});
-  Object.keys(D.checkpoints).forEach(function(dn){
-    var gap=(dn-1)-todayIdx; if(gap<0||gap>3) return;
-    var open=D.checkpoints[dn].filter(function(t,i){return !ticked("cp"+dn+":"+i)}).length;
-    if(open) out.push({sev:"info", t:"Checkpoint on Day "+dn+(gap===0?" (today)":" in "+gap+" day"+(gap>1?"s":"")), d:open+" pass signal"+(open>1?"s":"")+" still open.", jump:dn-1});
-  });
+  if(en.length===3 && (en[0]+en[1]+en[2])/3<=2) out.push({sev:"alert", t:"Energy low for three check-ins", d:"Take a light day: warm-up recall only, and an early night."});
+  else if(todayLog.energy && todayLog.energy<=2) out.push({sev:"warn", t:"Low energy today", d:"Do two topics and stop there."});
+  for(var c=CUR;c<Math.min(NS,CUR+3);c++) if(SS[c].kind==="checkpoint"){ out.push({sev:"info", t:"Checkpoint "+SS[c].cp+(c===CUR?" is your current session":" coming up in "+(c-CUR)+" session"+(c-CUR>1?"s":"")), d:"A quick check of the pass signals before moving on.", jump:c}); break; }
   var order={alert:0,warn:1,info:2}; out.sort(function(a,b){return order[a.sev]-order[b.sev]});
   return out;
 }
-function firstOverdueDay(st){ var o=st.overdue.filter(function(it){return it.kind==="block"}).sort(function(a,b){return a.date<b.date?-1:1})[0]; return o?idxOf(o.date):undefined; }
 
-/* ---------- render: left rail ---------- */
+/* ---------- left rail ---------- */
 function renderLeft(st){
-  var day=D.days[todayClamp], h="";
-  var dayLabel = todayIdx<0 ? '<div class="day-big">'+(-todayIdx)+'<small>day'+(todayIdx===-1?"":"s")+' to go</small></div>'
-    : todayIdx>=N ? '<div class="day-big">'+N+'<small>/ '+N+' · complete</small></div>'
-    : '<div class="day-big tnum">'+(todayIdx+1)+'<small>/ '+N+'</small></div>';
-  var left = todayIdx<0? "Starts Mon 23 Nov" : todayIdx>=N ? "Plan finished" : (N-1-todayIdx)+" days left";
-  h+='<section class="card crest"><div class="willow" aria-hidden="true"></div><div class="eyebrow">The Almanac · '+esc(nice(TODAY))+'</div>'+dayLabel+
-     '<div class="meta"><span class="pill olive">Week '+day.week+' of '+WEEKS+'</span><span class="pill">'+esc(day.phase)+'</span><span class="pill ochre">'+left+'</span></div></section>';
-  var pace = st.pace===null ? "—" : pct(st.pace)+"%";
+  var s=SS[CUR], allDone=st.sessDone===NS, h="";
+  var left=allDone?"complete":(NS-st.sessDone)+" sessions to go";
+  h+='<section class="card crest"><div class="willow" aria-hidden="true"></div><div class="eyebrow">The Almanac · '+esc(nice(TODAY))+'</div>'+
+     '<div class="day-big tnum">'+(CUR+1)+'<small>/ '+NS+' · session</small></div>'+
+     '<div class="meta"><span class="pill olive">'+esc(s.label)+'</span><span class="pill">'+esc(s.phase)+'</span><span class="pill ochre">'+left+'</span></div></section>';
+  var cp=chProgress(s.ch), phs=PHASES.filter(function(p){return CUR>=p.from && CUR<=p.to})[0], pk=[], pd;
+  for(var i=phs.from;i<=phs.to;i++) pk=pk.concat(SS[i].keys); pd=pk.filter(ticked).length;
   h+='<section class="card"><h3>Progress</h3><div class="ring-wrap">'+ring(st.pct)+'<div class="bars">'+
-     '<div class="bar-row"><div class="top"><span>On pace</span><b class="tnum">'+pace+'</b></div>'+bar(st.pace===null?0:st.pace, st.pace!==null&&st.pace<0.7?"rust":st.pace!==null&&st.pace<0.85?"ochre":"")+'</div>'+
-     '<div class="bar-row"><div class="top"><span>This week</span><b class="tnum">'+pct(st.wkPct)+'%</b></div>'+bar(st.wkPct)+'</div>'+
-     '</div></div><p class="small muted" style="margin:10px 0 0"><span class="tnum">'+st.done+'</span> of <span class="tnum">'+st.total+'</span> tasks ticked. "On pace" counts only what was due before today.</p></section>';
-  // harvest grid
-  var g='<div class="grid-head"><span></span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div><div class="harvest'+(WEEKS>13?" long":"")+'">';
-  for(var w=0; w<WEEKS; w++){
-    g+='<span class="wk">W'+(w+1)+'</span>';
-    for(var dI=0; dI<7; dI++){
-      var i=w*7+dI, s=dayStatus(i), cls="cell "+(s==="open"?"":s)+(i===todayIdx?" today":"")+(i===sel?" sel":"");
-      var dd=D.days[i];
-      g+='<button class="'+cls+'" data-act="goto" data-i="'+i+'" title="Day '+(i+1)+' · '+esc(dd.wd+" "+nice(dd.date))+' · '+esc(dd.focus)+'" aria-label="Day '+(i+1)+', '+s+'"></button>';
+     (cp?'<div class="bar-row"><div class="top"><span>'+esc(s.label)+'</span><b class="tnum">'+cp.d+'/'+cp.n+'</b></div>'+bar(cp.n?cp.d/cp.n:0)+'</div>':'')+
+     '<div class="bar-row"><div class="top"><span>'+esc(phs.name)+'</span><b class="tnum">'+pct(pk.length?pd/pk.length:0)+'%</b></div>'+bar(pk.length?pd/pk.length:0,"ochre")+'</div>'+
+     '</div></div><p class="small muted" style="margin:10px 0 0"><span class="tnum">'+st.done+'</span> of <span class="tnum">'+TOTAL+'</span> topics ticked.'+(st.last?' Last studied '+esc(longDate(st.last))+'.':'')+'</p></section>';
+  var g='<div class="grid-head"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="harvest long">';
+  for(var r=0; r<Math.ceil(NS/7); r++){
+    g+='<span class="wk">'+(r*7+1)+'</span>';
+    for(var c=0;c<7;c++){
+      var k=r*7+c; if(k>=NS){ g+='<span></span>'; continue; }
+      var stt=sStatus(k), cls="cell "+(stt==="done"?"done":stt==="partial"?"partial":stt==="skipped"?"skipped":stt==="current"?"current":"future")+(k===sel?" sel":"");
+      g+='<button class="'+cls+'" data-act="goto" data-i="'+k+'" title="Session '+(k+1)+' · '+esc(sessShort(SS[k]))+'" aria-label="Session '+(k+1)+', '+stt+'"></button>';
     }
   }
   g+='</div>';
-  h+='<section class="card"><h3>Streak &amp; harvest</h3><div class="streak-nums"><div><b class="tnum">'+st.streak+'</b><span class="eyebrow">day streak</span></div><div><b class="tnum">'+st.best+'</b><span class="eyebrow">best</span></div><div><b class="tnum">'+st.missedTotal+'</b><span class="eyebrow">missed</span></div></div>'+g+
-     '<div class="legend"><span><i style="background:var(--olive);border-color:var(--olive)"></i>All blocks</span><span><i style="background:var(--ochre);border-color:var(--ochre)"></i>Some</span><span><i style="background:var(--alert-soft);border-color:var(--rust)"></i>Missed</span></div>'+
-     '<p class="note">A day counts for the streak when its main block (Deep work, Build or Mock) is ticked. Click any square to open that day.</p></section>';
-  // phases
+  h+='<section class="card"><h3>Streak &amp; harvest</h3><div class="streak-nums"><div><b class="tnum">'+st.streak+'</b><span class="eyebrow">day streak</span></div><div><b class="tnum">'+st.best+'</b><span class="eyebrow">best</span></div><div><b class="tnum">'+st.sessDone+'</b><span class="eyebrow">sessions done</span></div></div>'+g+
+     '<div class="legend"><span><i style="background:var(--olive);border-color:var(--olive)"></i>Done</span><span><i style="background:var(--ochre);border-color:var(--ochre)"></i>Started</span><span><i style="background:var(--alert-soft);border-color:var(--rust)"></i>Skipped</span><span><i style="box-shadow:0 0 0 1.5px var(--rust)"></i>Current</span></div>'+
+     '<p class="note">One square per session. A day counts for the streak when you tick at least one topic. Click a square to open that session.</p></section>';
   var ph='';
   PHASES.forEach(function(p){
-    var keys=[]; for(var i=p.startIdx;i<=p.endIdx;i++) keys=keys.concat(dayBlocks(D.days[i]));
-    var d=keys.filter(ticked).length, now = todayIdx>=p.startIdx && todayIdx<=p.endIdx;
-    ph+='<div class="phase'+(now?" now":"")+'"><b>'+esc(p.name)+'</b><span class="wks">W'+p.from+(p.to!==p.from?"–"+p.to:"")+'</span>'+bar(d/keys.length)+'</div>';
+    var keys=[]; for(var i=p.from;i<=p.to;i++) keys=keys.concat(SS[i].keys);
+    var d=keys.filter(ticked).length, now=CUR>=p.from && CUR<=p.to;
+    ph+='<div class="phase'+(now?" now":"")+'"><b>'+esc(p.name)+'</b><span class="wks">S'+(p.from+1)+(p.to!==p.from?"–"+(p.to+1):"")+'</span>'+bar(keys.length?d/keys.length:0)+'</div>';
   });
   h+='<section class="card"><h3>The road</h3>'+ph+'</section>';
   h+=fillPic(3,"vermeer-milkmaid.jpg","Johannes Vermeer, The Milkmaid","50% 35%");
   h+=quoteCard(3,"claesz-vanitas.jpg","Pieter Claesz, Vanitas Still Life with the Spinario",230,"50% 70%","np");
   h+=backupCard();
-  h+=fillPic(4,"cezanne-apples.jpg","Paul Cézanne, Still Life with Apples and a Pot of Primroses","40% 60%");
+  h+=fillPic(5,"cezanne-apples.jpg","Paul Cézanne, Still Life with Apples and a Pot of Primroses","40% 60%");
   return h;
 }
-/* A painting that fills the leftover space at the bottom of a column in the #part views.
-   It never adds height: flex-basis 0, absolutely positioned card, and the 18px rail gap is cancelled. */
 function fillPic(partNo, img, alt, pos){
-  if(partNo===4) partNo=5;   /* the notebook row is now part 5 */
   return '<div class="fill" data-p="'+partNo+'"><section class="card pic"><div class="frame"><img src="'+img+'" alt="'+esc(alt)+'" style="object-position:'+(pos||"50% 50%")+'" loading="lazy"></div></section></div>';
 }
-/* In #part1-4 the layout stretches to the embed's full height, so the fill paintings reach its bottom edge.
-   min-height only: if the embed is shorter than the content, nothing changes. */
 function sizeParts(){
   var app=document.getElementById("app"), p=part();
   if(p>=1 && p<=5 && p!==4){ var z=parseFloat(document.documentElement.style.zoom||1)||1; app.style.minHeight=Math.max(0, Math.floor(window.innerHeight/z - 49))+"px"; }
@@ -730,145 +738,154 @@ function checkFills(){
   });
 }
 function backupCard(){
-  var h="";
   var when = lastSaved? "saved "+pad(lastSaved.getHours())+":"+pad(lastSaved.getMinutes()) : "saved";
-  h+='<section class="card backup np"><h3>Backup</h3><div class="saved'+(storageOK?"":" bad")+'"><i></i>'+(storageOK?"Progress "+when+" in this browser":"This browser blocks saving. Copy a backup code after each session.")+'</div>'+
+  return '<section class="card backup np"><h3>Backup</h3><div class="saved'+(storageOK?"":" bad")+'"><i></i>'+(storageOK?"Progress "+when+" in this browser":"This browser blocks saving. Copy a backup code after each session.")+'</div>'+
      '<p class="note">Ticks live in this browser only. To move to another computer, copy the code there and restore it.</p>'+
-     '<p class="note" style="margin-top:4px">Dashboard version 19</p>'+
-     '<textarea id="bk" aria-label="Backup code" placeholder="Paste a backup code here to restore">'+'</textarea>'+
+     '<p class="note" style="margin-top:4px">Dashboard version 20 · session plan</p>'+
+     '<textarea id="bk" aria-label="Backup code" placeholder="Paste a backup code here to restore"></textarea>'+
      '<div class="row"><button class="btn" data-act="copy">Copy backup code</button><button class="btn" data-act="restore">Restore</button></div>'+
      (backupMsg?'<p class="note" role="status">'+esc(backupMsg)+'</p>':'')+
      (confirmRestore?'<div class="confirm">Replace all current progress with this backup? <div class="row"><button class="btn primary" data-act="restore-yes">Replace</button><button class="btn" data-act="restore-no">Cancel</button></div></div>':'')+'</section>';
-  return h;
 }
 function quoteCard(side,img,alt,hgt,pos,cls){
-  var base = Math.max(0,todayIdx);
-  var q=QUOTES[((base*5+side+quoteShift*5)%QUOTES.length+QUOTES.length)%QUOTES.length];
+  var q=QUOTES[((dnum(TODAY)*5+side+quoteShift*5)%QUOTES.length+QUOTES.length)%QUOTES.length];
   return '<section class="card quote'+(cls?" "+cls:"")+'"><div class="frame"><img src="'+img+'" alt="'+esc(alt)+'" style="height:'+hgt+'px;object-position:'+pos+'" loading="lazy"></div>'+
     '<blockquote>“'+esc(q[0])+'”</blockquote><div class="row"><cite>'+esc(q[1])+'</cite><button class="linkish" data-act="quote">Another</button></div></section>';
 }
 
-/* ---------- notebook (one page per day; stored in S.log[date].note) ---------- */
+/* ---------- notebook (one page per calendar day; S.log[date].note) ---------- */
 function words(t){ return ((t||"").trim().match(/\S+/g)||[]).length; }
-function notebookCard(day, lg){
-  var prev=Object.keys(S.log).filter(function(d){ return d<day.date && S.log[d].note && S.log[d].note.trim() && idxOf(d)>=0 && idxOf(d)<N; }).sort().reverse().slice(0,4);
-  var h='<section class="card notebook np"><h3>Notebook</h3><div class="eyebrow">Day '+day.n+' · '+esc(longDate(day))+'</div>'+
-    '<label class="sr" for="note">Notes for Day '+day.n+'</label>'+
-    '<textarea id="note" class="lined" data-act="note" spellcheck="true" placeholder="What you learned today, mistakes to fix, questions to revisit, what slipped and what helped. On Sundays: next week’s three priorities.">'+esc(lg.note||"")+'</textarea>'+
+function notebookCard(){
+  var lg=S.log[nbDate]||{};
+  var prev=Object.keys(S.log).filter(function(d){ return d!==nbDate && S.log[d].note && S.log[d].note.trim(); }).sort().reverse().slice(0,4);
+  var h='<section class="card notebook np"><h3>Notebook</h3><div class="nbnav"><span class="eyebrow">'+esc(longDate(nbDate))+(nbDate===TODAY?" · today":"")+'</span>'+
+    (nbDate!==TODAY?'<button class="linkish" data-act="page" data-d="'+TODAY+'">Back to today’s page</button>':'')+'</div>'+
+    '<label class="sr" for="note">Notes for '+esc(longDate(nbDate))+'</label>'+
+    '<textarea id="note" class="lined" data-act="note" spellcheck="true" placeholder="What you learned, mistakes to fix, questions to revisit. Write the section number next to each note (e.g. Ch 5 §3.4) so you can find it in the book later.">'+esc(lg.note||"")+'</textarea>'+
     '<div class="nb-foot"><span class="saved"><i></i><span id="nbstat">Saves as you type</span></span><span class="eyebrow tnum" id="nbwc">'+words(lg.note)+' words</span></div>';
   if(prev.length){
-    h+='<div class="eyebrow" style="margin-top:16px">Earlier pages</div>';
+    h+='<div class="eyebrow" style="margin-top:16px">Other pages</div>';
     prev.forEach(function(d){ var t=S.log[d].note.trim().replace(/\s+/g," ");
-      h+='<button class="page" data-act="goto" data-i="'+idxOf(d)+'"><b>Day '+(idxOf(d)+1)+' · '+esc(nice(d))+'</b><span>'+esc(t.length>110?t.slice(0,110)+"…":t)+'</span></button>'; });
+      h+='<button class="page" data-act="page" data-d="'+d+'"><b>'+esc(longDate(d))+'</b><span>'+esc(t.length>110?t.slice(0,110)+"…":t)+'</span></button>'; });
   }
   return h+'</section>';
 }
 
-/* ---------- render: centre ---------- */
-function renderCenter(){
-  var day=D.days[sel], blocks=blocksFor(day), keys=dayBlocks(day), nd=keys.filter(ticked).length;
+/* ---------- centre ---------- */
+function topicList(s){
+  var b=BOOK[s.ch], h='<div class="tlist">';
+  if(b) h+='<div class="tr-ch"><b>'+esc(b.label)+'</b>'+esc(b.title)+'</div>';
+  s.topics.forEach(function(t,j){
+    var k=s.keys[j], on=ticked(k), id="t_"+s.n+"_"+j;
+    var meta=[]; if(t[2]>1) meta.push('<span class="tag-long">long · counts as 2</span>'); if(on) meta.push(esc(doneNote(k)));
+    h+='<div class="tp'+(on?" on":"")+'"><input type="checkbox" class="tick sm" id="'+id+'" data-act="tick" data-k="'+esc(k)+'" '+(on?"checked":"")+'>'+
+       '<span class="id">'+esc(s.ch==="cp"?"#"+(j+1):rowLabel(t[0]))+'</span><label for="'+id+'">'+esc(t[1])+(meta.length?'<small>'+meta.join(" · ")+'</small>':'')+'</label></div>';
+  });
+  return h+'</div>';
+}
+function renderCenter(st){
+  var s=SS[sel], n=sCount(sel), stt=sStatus(sel), allOn=n===s.keys.length;
   var h='<section class="banner"><img src="night-watch.jpg" alt="Rembrandt, The Night Watch"><div class="tools"><button data-act="theme" aria-label="Change colour theme">Theme: '+esc(theme)+'</button></div>'+
-    '<div class="txt"><div class="eyebrow">Decision Scientist · Risk DS · Fraud Strategy Lead</div><h1>Offer in 90 Days</h1><p>'+
-    (todayIdx<0?"The march begins on Monday, 23 November. Two hours a day, "+N+" days, one offer.":"Two hours a day. Today's orders are below.")+'</p></div></section>';
-  var isToday = sel===todayIdx;
-  h+='<div class="daynav"><button class="btn" data-act="prev" '+(sel===0?"disabled":"")+' aria-label="Previous day">‹ Prev</button>'+
-     '<div class="when"><b>'+esc(longDate(day))+'</b><span>Day '+day.n+' · Week '+day.week+(isToday?" · Today":sel<todayIdx?" · Past":" · Upcoming")+'</span></div>'+
-     '<button class="btn" data-act="next" '+(sel===N-1?"disabled":"")+' aria-label="Next day">Next ›</button>'+
-     (sel!==todayClamp?'<button class="btn primary" data-act="today">Today</button>':'')+'</div>';
-  h+='<section class="card today-head"><div class="eyebrow">'+esc(day.phase)+' · '+esc(day.theme)+'</div><h2>'+esc(day.focus)+'</h2>'+
-     '<div class="dayprog"><span class="eyebrow tnum">'+nd+' of '+keys.length+' blocks</span>'+bar(nd/keys.length)+'</div>'+
-     (day.cp?'<div class="ribbon"><b>'+esc(day.cp.replace("CHECKPOINT","Checkpoint"))+' today.</b> Tick its pass signals below, then decide: carry on, speed up, or apply the fix.</div>':'')+'</section>';
-  blocks.forEach(function(b){
-    var k="d"+day.n+":"+b.k, on=ticked(k), id="t_"+k.replace(":","_");
-    h+='<section class="card block'+(on?" is-done":"")+'"><input type="checkbox" class="tick" id="'+id+'" data-act="tick" data-k="'+k+'" '+(on?"checked":"")+'>'+
-       '<div class="body"><div class="head"><label for="'+id+'">'+esc(b.name)+'</label><span class="mins">'+esc(b.mins)+'</span></div>'+traceHTML(b.book)+'<p>'+esc(b.text)+'</p>';
-    if(b.k==="recall") h+=renderDrill(day);
-    if(b.done) h+='<div class="doneline"><b>Done when</b>'+esc(b.done)+'</div>';
-    if(b.refs) h+='<div class="refs">Book: '+esc(b.refs.replace(/^((?:ch\d+|appendix)_[a-z0-9_]+\.md).*/,"book/$1"))+'</div>';
-    if(b.hunt) h+=renderSteppers(day);
-    h+='</div></section>';
-  });
-  // weekly outputs
-  var outs=D.outputs[day.week]||[];
-  if(outs.length){
-    var sun=D.days[day.week*7-1];
-    h+='<section class="card outputs"><h3>This week’s outputs</h3><p class="small muted" style="margin:-4px 0 6px">Due by Sunday '+esc(nice(sun.date))+'. These are what you can show an interviewer.</p>';
-    outs.forEach(function(t,i){ var k="w"+day.week+":o"+i, on=ticked(k), id="t_"+k.replace(":","_");
-      h+='<div class="check'+(on?" on":"")+'"><input type="checkbox" class="tick sm" id="'+id+'" data-act="tick" data-k="'+k+'" '+(on?"checked":"")+'><label for="'+id+'">'+esc(t)+'</label></div>'; });
-    h+='</section>';
+    '<div class="txt"><div class="eyebrow">Decision Scientist · Risk DS · Fraud Strategy Lead</div><h1>Offer in 90 Days</h1><p>Session by session. Tick each topic as you finish it; the next session opens when this one is done.</p></div></section>';
+  var tag={done:"Done", current:"Current", skipped:"Skipped", partial:"Started", future:"Later"}[stt];
+  h+='<div class="daynav"><button class="btn" data-act="prev" '+(sel===0?"disabled":"")+' aria-label="Previous session">‹ Prev</button>'+
+     '<div class="when"><b>Session '+s.n+' of '+NS+'</b><span>'+esc(KIND[s.kind])+partLabel(s)+' · '+tag+'</span></div>'+
+     '<button class="btn" data-act="next" '+(sel===NS-1?"disabled":"")+' aria-label="Next session">Next ›</button>'+
+     (sel!==CUR?'<button class="btn primary" data-act="current">Current session</button>':'')+'</div>';
+  var rib='';
+  if(justDone===sel && allOn && CUR!==sel) rib='<div class="ribbon good"><b>Session '+s.n+' done.</b> Next up: Session '+(CUR+1)+' · '+esc(sessShort(SS[CUR]))+'<br><button class="btn primary" data-act="current">Open session '+(CUR+1)+' ›</button></div>';
+  else if(allOn) rib='<div class="ribbon good"><b>Done.</b> Every topic in this session is ticked.</div>';
+  else if(stt==="skipped") rib='<div class="ribbon">You moved past this session. Tick anything you have done; your current session stays at '+(CUR+1)+'.</div>';
+  else if(s.kind==="checkpoint") rib='<div class="ribbon"><b>Checkpoint '+s.cp+'.</b> Tick the pass signals you have met, then decide: carry on, speed up, or fix the weak spot first.</div>';
+  h+='<section class="card today-head"><div class="eyebrow">'+esc(s.phase)+' · '+esc(KIND[s.kind])+partLabel(s)+'</div><h2>'+esc(s.focus)+'</h2>'+
+     '<div class="dayprog"><span class="eyebrow tnum">'+n+' of '+s.keys.length+' ticked</span>'+bar(n/s.keys.length)+'</div>'+rib+'</section>';
+  if(S.v2 && S.v2.review && S.v2.moved.length){
+    var by={}; S.v2.moved.forEach(function(k){ var t=TOPIC[k]; if(!t) return; var b=BOOK[t.ch], l=b?b.label:t.ch; (by[l]=by[l]||[]).push(rowLabel(t.row)); });
+    h+='<section class="card notice"><h3>Check your brought-over ticks</h3><p class="small" style="margin:0">The old dashboard counted days. These book topics were marked done because you ticked the day they were planned for:</p><ul>'+
+      Object.keys(by).map(function(l){return '<li><b>'+esc(l)+'</b> '+esc(by[l].join(", "))+'</li>'}).join("")+'</ul>'+
+      '<p class="small muted" style="margin:0">If you studied something else on those days, undo them. You can also untick single topics in the Book map.</p>'+
+      '<div class="row"><button class="btn primary" data-act="review-ok">These are right</button><button class="btn" data-act="review-undo">Undo all of these</button></div></section>';
   }
-  Object.keys(D.checkpoints).forEach(function(dn){
-    var cd=D.days[dn-1]; if(cd.week!==day.week) return;
-    h+='<section class="card"><h3>Checkpoint · Day '+dn+'</h3><p class="small muted" style="margin:-4px 0 6px">'+esc(longDate(cd))+'. Pass all signals to stay on plan.</p>';
-    D.checkpoints[dn].forEach(function(t,i){ var k="cp"+dn+":"+i, on=ticked(k), id="t_"+k.replace(":","_");
-      h+='<div class="check'+(on?" on":"")+'"><input type="checkbox" class="tick sm" id="'+id+'" data-act="tick" data-k="'+k+'" '+(on?"checked":"")+'><label for="'+id+'">'+esc(t)+'</label></div>'; });
-    h+='</section>';
-  });
-  // check-in
-  var lg=S.log[day.date]||{};
+  var bid="t_all_"+s.n;
+  h+='<section class="card block'+(allOn?" is-done":"")+'"><input type="checkbox" class="tick" id="'+bid+'" data-act="tickall" '+(allOn?"checked":"")+' title="Tick or untick every topic in this session">'+
+     '<div class="body"><div class="head"><label for="'+bid+'">'+esc(KIND[s.kind])+' · '+s.keys.length+' '+(s.kind==="checkpoint"?"signal":"topic")+(s.keys.length>1?"s":"")+'</label><span class="mins">'+minutes(s)+'</span></div>'+
+     topicList(s)+'<p>'+esc(s.text)+'</p>';
+  if(s.kind==="wrap" && s.topics.some(function(t){return t[0]==="recall"})) h+=renderDrill(wrapPicks(s.ch), "w"+s.ch, tkey(s.ch,"recall"));
+  if(s.done) h+='<div class="doneline"><b>Done when</b>'+esc(s.done)+'</div>';
+  if(s.file) h+='<div class="refs">Book: book/'+esc(s.file)+'</div><div class="howto">Open the file (or the PDF), press <kbd>Cmd</kbd>+<kbd>F</kbd> and type the number, e.g. <b>'+esc(rowLabel(s.topics[0][0]).replace(/^§/,"").split(" ")[0])+'</b>, to jump to the heading.</div>';
+  h+='</div></section>';
+  if(s.kind!=="wrap" && s.kind!=="checkpoint"){
+    var wk="s"+s.n+":recall", won=ticked(wk), p=warmupPicks(sel);
+    h+='<section class="card block'+(won?" is-done":"")+'"><input type="checkbox" class="tick" id="t_wu" data-act="tick" data-k="'+wk+'" '+(won?"checked":"")+'>'+
+       '<div class="body"><div class="head"><label for="t_wu">Warm-up recall</label><span class="mins">15 min · optional</span></div><p>Five questions from chapters you have opened, out loud. Reveal the answer only after you have said yours, then rate yourself.</p>'+
+       (p?renderDrill(p, "s"+s.n, wk):'<p class="note">Questions appear once you reach this session.</p>')+'</div></section>';
+  }
+  var hu=huntFor(TODAY), lg=S.log[TODAY]||{}, hk="h:"+TODAY, hon=ticked(hk);
+  if(hu) h+='<section class="card block'+(hon?" is-done":"")+'"><input type="checkbox" class="tick" id="t_hunt" data-act="tick" data-k="'+hk+'" '+(hon?"checked":"")+'>'+
+     '<div class="body"><div class="head"><label for="t_hunt">Job hunt · today</label><span class="mins">30 min · '+esc(nice(TODAY))+'</span></div><p>'+esc(hu.text)+'</p>'+renderSteppers(hu)+
+     '<p class="note">This box follows the calendar, not your sessions: applications happen on real days.</p></div></section>';
   var en=[[1,"Drained"],[2,"Low"],[3,"Steady"],[4,"Good"],[5,"Sharp"]].map(function(e){return '<button data-act="energy" data-v="'+e[0]+'" aria-pressed="'+(lg.energy===e[0])+'">'+e[0]+' · '+e[1]+'</button>'}).join("");
-  h+='<section class="card"><h3>Evening check-in</h3><div class="eyebrow">Energy</div><div class="energy">'+en+'</div>'+
+  h+='<section class="card"><h3>Evening check-in</h3><div class="eyebrow">Energy today</div><div class="energy">'+en+'</div>'+
      '<p class="note" style="margin:0">Write the day’s notes in the Notebook at the bottom of the page.</p></section>';
-  h+=keyIdeasCard(day);
-  h+=notebookCard(day, lg);
+  h+=keyIdeasCard(s);
+  h+=notebookCard();
   return h;
 }
-function renderDrill(day){
-  var ids=picksFor(day);
-  if(!ids) return '<p class="note">Your five questions are chosen on the day, from what you have unlocked by then.</p>';
+function renderDrill(p, key, tickKey){
   var h='<div class="drill">';
-  ids.forEach(function(id){
-    var q=QBYID[id]; if(!q) return; var r=S.drill[id], open=revealed[day.date+id];
-    var ratedHere = r && r.t>=day.date;
+  p.ids.forEach(function(id){
+    var q=QBYID[id]; if(!q) return; var r=S.drill[id], open=revealed[key+id];
+    var ratedHere = r && r.t>=p.at;
     h+='<div class="q'+(ratedHere?" rated":"")+'"><div class="qtop"><div class="qtext">'+esc(q.q)+'</div><span class="tag">'+esc(q.topic)+' · '+esc(q.pri)+'</span></div>'+
        (open?'<div class="ans"><b>Say first: </b>'+esc(q.a)+'<div class="refs">'+esc(q.id)+' · '+esc(q.ref)+'</div></div>':'')+
-       '<div class="qrow">'+(open?'':'<button class="linkish" data-act="reveal" data-id="'+id+'">Reveal answer</button>')+
-       '<span class="seg" role="group" aria-label="Rate your answer">'+[1,2,3,4,5].map(function(v){return '<button data-act="rate" data-id="'+id+'" data-v="'+v+'" aria-pressed="'+(!!(r&&r.c===v&&ratedHere))+'" title="'+["","Couldn’t answer","Shaky","Okay","Good","Nailed it"][v]+'">'+v+'</button>'}).join("")+'</span></div></div>';
+       '<div class="qrow">'+(open?'':'<button class="linkish" data-act="reveal" data-key="'+esc(key)+'" data-id="'+id+'">Reveal answer</button>')+
+       '<span class="seg" role="group" aria-label="Rate your answer">'+[1,2,3,4,5].map(function(v){return '<button data-act="rate" data-key="'+esc(key)+'" data-tk="'+esc(tickKey)+'" data-id="'+id+'" data-v="'+v+'" aria-pressed="'+(!!(r&&r.c===v&&ratedHere))+'" title="'+["","Couldn’t answer","Shaky","Okay","Good","Nailed it"][v]+'">'+v+'</button>'}).join("")+'</span></div></div>';
   });
-  return h+'</div><p class="note">1 = couldn’t answer · 5 = nailed it. Low scores come back sooner. Rating all five ticks this block.</p>';
+  return h+'</div><p class="note">1 = couldn’t answer · 5 = nailed it. Low scores come back sooner. Rating all of them ticks the box.</p>';
 }
-function renderSteppers(day){
-  var lg=S.log[day.date]||{};
+function renderSteppers(hu){
+  var lg=S.log[TODAY]||{};
   function st(k,label,target){ return '<div class="stepper"><span>'+label+'</span><button data-act="log" data-k="'+k+'" data-v="-1" aria-label="Remove one">−</button><b class="tnum">'+(+lg[k]||0)+'</b><button data-act="log" data-k="'+k+'" data-v="1" aria-label="Add one">+</button>'+(target?'<em>target '+target+'</em>':'')+'</div>'; }
-  return '<div class="steppers">'+st("apps","Applications sent",day.appsTarget)+st("msgs","Referral messages",day.msgsTarget)+'</div>';
+  return '<div class="steppers">'+st("apps","Applications sent",hu.apps)+st("msgs","Referral messages",hu.msgs)+'</div>';
 }
 
-/* ---------- render: right rail ---------- */
+/* ---------- right rail ---------- */
 function renderRight(st){
   var hs=hiccups(st), h='<section class="card"><div class="frame" style="margin-bottom:12px"><img src="church-parthenon.jpg" alt="Frederic Edwin Church, The Parthenon" style="height:120px;object-position:50% 45%" loading="lazy"></div><h3>Field report</h3>';
-  if(!hs.length) h+='<div class="clear">'+LEAF+'<div><b>Clear skies.</b><div class="small muted">On pace, no missed days, no weak topics, funnel on target.</div></div></div>';
+  if(!hs.length) h+='<div class="clear">'+LEAF+'<div><b>Clear skies.</b><div class="small muted">Studying regularly, no skipped sessions, no weak topics, funnel on target.</div></div></div>';
   hs.forEach(function(f){ h+='<div class="flag '+f.sev+'"><span class="stripe"></span><div><span class="sev">'+(f.sev==="alert"?"Act now":f.sev==="warn"?"Watch":"Note")+'</span><b>'+esc(f.t)+'</b><div class="d">'+esc(f.d)+'</div>'+
-    (f.jump!==undefined && f.jump!==sel?'<button class="linkish" data-act="goto" data-i="'+f.jump+'">Open Day '+(f.jump+1)+'</button>':'')+'</div></div>'; });
+    (f.jump!==undefined && f.jump!==sel?'<button class="linkish" data-act="goto" data-i="'+f.jump+'">Open session '+(f.jump+1)+'</button>':'')+'</div></div>'; });
   h+='</section>';
   h+=fillPic(1,"avercamp-winter.jpg","Hendrick Avercamp, Winter Landscape with Ice Skaters","50% 55%");
   var F=S.funnel;
   function row(name,sub,val,k){ return '<div class="frow"><div class="nm">'+name+'<em>'+sub+'</em></div>'+(k?'<div class="mini"><button data-act="funnel" data-k="'+k+'" data-v="-1" aria-label="Remove one '+name+'">−</button><b class="tnum">'+val+'</b><button data-act="funnel" data-k="'+k+'" data-v="1" aria-label="Add one '+name+'">+</button></div>':'<div class="mini"><b class="tnum">'+val+'</b></div>')+'</div>'; }
   var rate = st.apps? (F.screens/st.apps*100).toFixed(0)+"% screen rate":"no applications yet";
   h+='<section class="card"><h3>Job funnel</h3>'+
-     row("Referral messages","target to date "+st.msgsDue,st.msgs)+row("Applications","target to date "+st.appsDue+" · plan "+APPS_PLAN,st.apps)+
-     row("Screens",rate,F.screens,"screens")+row("Technical rounds","",F.technical,"technical")+row("Onsites","target 2+ by Day "+CP_ONSITE,F.onsite,"onsite")+row("Offers","goal: 1+ at 40 LPA",F.offers,"offers")+
-     '<p class="note">Log messages and applications in each day’s Job hunt block. Add a screen, round or offer here the day it happens.</p></section>';
+     row("Referral messages","target to date "+st.msgsDue,st.msgs)+row("Applications","target to date "+st.appsDue+" · plan "+st.appsPlan,st.apps)+
+     row("Screens",rate,F.screens,"screens")+row("Technical rounds","",F.technical,"technical")+row("Onsites","target 2+",F.onsite,"onsite")+row("Offers","goal: 1+ at 40 LPA",F.offers,"offers")+
+     '<p class="note">Log messages and applications in the Job hunt box. Add a screen, round or offer here the day it happens.</p></section>';
   h+='<section class="card pic" data-p="2"><div class="frame"><img src="mignon-flowers.jpg" alt="Abraham Mignon, Still Life with Flowers and a Watch" style="height:230px;object-position:50% 40%" loading="lazy"></div></section>';
   var tops=topicStats(), th='';
   tops.forEach(function(t){
     var cls = t.avg===null?"":t.avg<3?"rust":t.avg<4?"ochre":"";
     th+='<div class="topic"><span>'+esc(t.topic)+'</span><span>'+(t.avg===null?"not rated":t.avg.toFixed(1)+" / 5")+' · '+t.rated+'/'+t.n+'</span>'+bar(t.avg===null?0:t.avg/5,cls)+'</div>';
   });
-  h+='<section class="card"><h3>Topic strength</h3>'+(th||'<p class="small muted">Topics appear as the plan unlocks them.</p>')+'<p class="note">Average of your recall ratings in each unlocked topic, and how many of its questions you have rated.</p></section>';
+  h+='<section class="card"><h3>Topic strength</h3>'+(th||'<p class="small muted">Topics appear as you open chapters.</p>')+'<p class="note">Average of your recall ratings in each topic, for the chapters you have opened.</p></section>';
   h+=fillPic(3,"saenredam-church.jpg","Pieter Saenredam, Interior of the St Odulphuskerk in Assendelft","50% 50%");
   h+=quoteCard(4,"van-gogh-oleanders.jpg","Vincent van Gogh, Oleanders",230,"50% 35%","np");
   h+=quoteCard(1,"morris-willow.jpg","William Morris, Willow pattern",90,"50% 50%","np");
-  h+=fillPic(4,"hidley-poestenkill.jpg","Joseph H. Hidley, Poestenkill, New York","50% 40%");
+  h+=fillPic(5,"hidley-poestenkill.jpg","Joseph H. Hidley, Poestenkill, New York","50% 40%");
   return h;
 }
 
 /* ---------- render ---------- */
 function render(){
+  CUR=current();
   var st=stats(), pt=part(), m=pt?"full":mode();
   document.getElementById("app").setAttribute("data-mode", m);
   var keepScroll = window.scrollY, focusId = document.activeElement && document.activeElement.id;
   if(m==="full"||m==="left") document.getElementById("left").innerHTML=renderLeft(st);
-  if(m==="full"||m==="today") document.getElementById("center").innerHTML=renderCenter();
+  if(m==="full"||m==="today") document.getElementById("center").innerHTML=renderCenter(st);
   if(m==="full"||m==="right") document.getElementById("right").innerHTML=renderRight(st);
   document.documentElement.classList.toggle("parts", pt>=1 && pt<=5 && pt!==4);
   if(pt && pt!==4 && pt!==6) applyPart(pt);
@@ -884,48 +901,57 @@ function render(){
 }
 
 /* ---------- events ---------- */
-function setTick(k,v){ if(v) S.ticks[k]=1; else delete S.ticks[k]; save(); }
+function setTick(k,v){ if(v) S.ticks[k]=TODAY; else delete S.ticks[k]; }
+function afterTicks(){
+  if(S.v2 && S.v2.review){ /* any brought-over tick you change is no longer "to review" */ }
+  var was=CUR; save(); var now=current();
+  if(sDone(sel) && now!==was && sel===was) justDone=sel;
+  render();
+}
 document.addEventListener("change", function(e){
-  var t=e.target; if(t.getAttribute("data-act")==="tick"){ setTick(t.getAttribute("data-k"), t.checked); render(); }
+  var t=e.target, a=t.getAttribute("data-act");
+  if(a==="tick"){ setTick(t.getAttribute("data-k"), t.checked); afterTicks(); }
+  else if(a==="tickmany"){ t.getAttribute("data-ks").split("|").forEach(function(k){ setTick(k, t.checked); }); afterTicks(); }
+  else if(a==="tickall"){ var s=SS[sel]; s.keys.forEach(function(k){ if(t.checked){ if(!ticked(k)) setTick(k,true); } else setTick(k,false); }); afterTicks(); }
 });
 var noteTimer=null;
 document.addEventListener("input", function(e){
   var t=e.target; if(t.getAttribute("data-act")!=="note") return;
-  var day=D.days[sel]; clearTimeout(noteTimer);
+  var d=nbDate; clearTimeout(noteTimer);
   var wc=document.getElementById("nbwc"), st=document.getElementById("nbstat");
   if(wc) wc.textContent=words(t.value)+" words"; if(st) st.textContent="Saving…";
-  noteTimer=setTimeout(function(){ var lg=S.log[day.date]||(S.log[day.date]={}); lg.note=t.value.slice(0,20000); save();
+  noteTimer=setTimeout(function(){ var lg=S.log[d]||(S.log[d]={}); lg.note=t.value.slice(0,20000); save();
     if(st) st.textContent = storageOK ? "Saved" : "Not saved: this browser blocks storage"; }, 400);
 });
+function go(i){ sel=Math.max(0,Math.min(NS-1,i)); justDone=null; broadcastSel(); render(); scrollTopCenter(); }
 document.addEventListener("click", function(e){
   var b=e.target.closest("[data-act]"); if(!b || b.tagName==="INPUT" || b.tagName==="TEXTAREA") return;
-  var a=b.getAttribute("data-act"), day=D.days[sel];
-  if(a==="prev"&&sel>0){sel--; broadcastSel(); render(); scrollTopCenter();}
-  else if(a==="next"&&sel<N-1){sel++; broadcastSel(); render(); scrollTopCenter();}
-  else if(a==="today"){sel=todayClamp; broadcastSel(); render(); scrollTopCenter();}
-  else if(a==="goto"){ var inBm=!!b.closest(".bookmap"); sel=+b.getAttribute("data-i"); bmCh=inBm?dayChapter(D.days[sel]):null; broadcastSel(); render(); if(!inBm) scrollTopCenter(); }
+  var a=b.getAttribute("data-act");
+  if(a==="prev") go(sel-1);
+  else if(a==="next") go(sel+1);
+  else if(a==="current") go(CUR);
+  else if(a==="goto"){ var inBm=!!b.closest(".bookmap"); sel=+b.getAttribute("data-i"); justDone=null; if(!inBm) bmCh=null; broadcastSel(); render(); if(!inBm) scrollTopCenter(); }
   else if(a==="quote"){quoteShift++; render();}
   else if(a==="bmch"){ bmCh=b.getAttribute("data-c"); render(); }
+  else if(a==="page"){ nbDate=b.getAttribute("data-d"); render(); }
   else if(a==="theme"){ theme = theme==="auto"?"light":theme==="light"?"dark":"auto"; try{localStorage.setItem(THEMEKEY,theme)}catch(x){} applyTheme(theme); render(); }
-  else if(a==="reveal"){ revealed[day.date+b.getAttribute("data-id")]=1; render(); }
+  else if(a==="reveal"){ revealed[b.getAttribute("data-key")+b.getAttribute("data-id")]=1; render(); }
   else if(a==="rate"){
-    var id=b.getAttribute("data-id"), v=+b.getAttribute("data-v");
-    S.drill[id]={c:v, t:(TODAY>day.date?TODAY:day.date)}; revealed[day.date+id]=1;
-    var ids=S.picks[day.date]||[], all=ids.length && ids.every(function(x){var r=S.drill[x]; return r && r.t>=day.date});
-    if(all) S.ticks["d"+day.n+":recall"]=1;
-    save(); render();
+    var key=b.getAttribute("data-key"), tk=b.getAttribute("data-tk"), id=b.getAttribute("data-id"), v=+b.getAttribute("data-v"), p=S.picks[key];
+    S.drill[id]={c:v, t:TODAY}; revealed[key+id]=1;
+    if(p && p.ids.every(function(x){var r=S.drill[x]; return r && r.t>=p.at})) setTick(tk,true);
+    afterTicks();
   }
-  else if(a==="log"){
-    var k=b.getAttribute("data-k"), lg=S.log[day.date]||(S.log[day.date]={});
-    lg[k]=Math.max(0,(+lg[k]||0)+(+b.getAttribute("data-v"))); save(); render();
-  }
+  else if(a==="log"){ var k=b.getAttribute("data-k"), lg=S.log[TODAY]||(S.log[TODAY]={}); lg[k]=Math.max(0,(+lg[k]||0)+(+b.getAttribute("data-v"))); save(); render(); }
   else if(a==="funnel"){ var fk=b.getAttribute("data-k"); S.funnel[fk]=Math.max(0,(S.funnel[fk]||0)+(+b.getAttribute("data-v"))); save(); render(); }
-  else if(a==="energy"){ var lg2=S.log[day.date]||(S.log[day.date]={}); var v2=+b.getAttribute("data-v"); lg2.energy = lg2.energy===v2?undefined:v2; if(lg2.energy===undefined) delete lg2.energy; save(); render(); }
+  else if(a==="energy"){ var lg2=S.log[TODAY]||(S.log[TODAY]={}); var v2=+b.getAttribute("data-v"); if(lg2.energy===v2) delete lg2.energy; else lg2.energy=v2; save(); render(); }
+  else if(a==="review-ok"){ S.v2.review=false; save(); render(); }
+  else if(a==="review-undo"){ S.v2.moved.forEach(function(k){ if(S.ticks[k]==="moved") delete S.ticks[k]; }); S.v2.review=false; S.v2.undone=true; save(); sel=current(); render(); }
   else if(a==="copy"){
     var code="O90:"+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
     var ta=document.getElementById("bk"); ta.value=code;
     var done=function(){ backupMsg="Backup code copied. Paste it somewhere safe, such as a Notion page."; render(); };
-    var fail=function(){ ta.focus(); ta.select(); backupMsg="Select-all is done: press Ctrl+C (or Cmd+C) to copy the code."; var m=document.querySelector(".backup .note[role=status]"); if(m) m.textContent=backupMsg; else { var p=document.createElement("p"); p.className="note"; p.setAttribute("role","status"); p.textContent=backupMsg; ta.parentNode.appendChild(p);} };
+    var fail=function(){ ta.focus(); ta.select(); backupMsg="Select-all is done: press Ctrl+C (or Cmd+C) to copy the code."; var m=document.querySelector(".backup .note[role=status]"); if(m) m.textContent=backupMsg; else { var p2=document.createElement("p"); p2.className="note"; p2.setAttribute("role","status"); p2.textContent=backupMsg; ta.parentNode.appendChild(p2);} };
     try{ navigator.clipboard.writeText(code).then(done, fail); }catch(x){ fail(); }
   }
   else if(a==="restore"){
@@ -937,23 +963,17 @@ document.addEventListener("click", function(e){
       confirmRestore=normalise(obj); backupMsg=""; render();
     }catch(x){ backupMsg="That isn’t a valid backup code. It should start with O90: and be pasted in full."; confirmRestore=null; render(); }
   }
-  else if(a==="restore-yes"&&confirmRestore){ S=confirmRestore; confirmRestore=null; save(); backupMsg="Progress restored."; render(); }
+  else if(a==="restore-yes"&&confirmRestore){ S=confirmRestore; upgrade(S); confirmRestore=null; save(); sel=current(); backupMsg="Progress restored."; render(); }
   else if(a==="restore-no"){ confirmRestore=null; backupMsg=""; render(); }
 });
-function revealedReset(){}
 function scrollTopCenter(){ if(mode()==="full" && !document.documentElement.classList.contains("stack")) return; var c=document.getElementById("center"); if(c && mode()!=="left" && mode()!=="right") c.scrollIntoView({block:"start"}); }
-/* ---------- layout fitting ----------
-   Mouse/trackpad screens (laptops, Notion desktop): always three columns. Below 880px of width the
-   whole dashboard is scaled down to fit, so shrinking the window never pushes the widgets to the bottom.
-   Touch screens (phones, tablets): the columns stack instead. */
+/* ---------- layout fitting (unchanged) ---------- */
 var DESIGN_MIN=880;
 function fitLayout(){
   var root=document.documentElement, w=window.innerWidth, touch=false;
   try{ touch = window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(any-pointer: fine)").matches; }catch(x){}
   root.classList.remove("mid","stack","stack1","single"); root.style.zoom="";
-  if(mode()!=="full" && !part()){            /* #left / #today / #right: one column, never scaled */
-    root.classList.add("single"); if(w<=720) root.classList.add("stack1"); return;
-  }
+  if(mode()!=="full" && !part()){ root.classList.add("single"); if(w<=720) root.classList.add("stack1"); return; }
   if(touch && w<861){ root.classList.add("stack"); if(w<=720) root.classList.add("stack1"); return; }
   if(w<1181) root.classList.add("mid");
   if(w<DESIGN_MIN) root.style.zoom=String(Math.max(0.45, w/DESIGN_MIN));
@@ -963,6 +983,7 @@ var fitTimer=null; window.addEventListener("resize", function(){ clearTimeout(fi
 try{ new ResizeObserver(function(){ checkFills(); }).observe(document.getElementById("app")); }catch(x){}
 try{ document.fonts.ready.then(checkFills); }catch(x){}
 window.addEventListener("hashchange", function(){ fitLayout(); render(); });
+sel=CUR=current();
 render();
 })();
 </script>
