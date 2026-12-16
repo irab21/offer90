@@ -486,7 +486,8 @@ function sDone(i){return sCount(i)===SS[i].keys.length}
 /* The current session: the first unfinished one at or after the last session you touched,
    so skipping ahead never drags you back to something you chose to leave. */
 function current(){
-  var last=-1, i; for(i=0;i<NS;i++) if(sCount(i)>0) last=i;
+  /* ticks carried over from the old day plan don't move you forward */
+  var last=-1, i; for(i=0;i<NS;i++) if(SS[i].keys.some(function(k){ return S.ticks[k] && S.ticks[k]!=="moved"; })) last=i;
   for(i=Math.max(0,last);i<NS;i++) if(!sDone(i)) return i;
   for(i=0;i<NS;i++) if(!sDone(i)) return i;
   return NS-1;
